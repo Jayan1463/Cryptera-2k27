@@ -112,7 +112,6 @@ export function castle(textures: T.Texture[], assets: Assets) {
       normalMap: normal,
       roughness: 0.89,
       vertexColors: true,
-      side: T.DoubleSide,
     }),
     tile: new T.MeshStandardMaterial({
       map: tile,
@@ -151,6 +150,34 @@ export function castle(textures: T.Texture[], assets: Assets) {
       z,
     ).rotation.x = -Math.PI / 2;
   };
+  // Gently tapered wax and individual flame profiles in a suspended constellation.
+  const wax = new T.LatheGeometry(
+    [
+      [0, 0],
+      [0.048, 0],
+      [0.055, 0.01],
+      [0.055, 0.37],
+      [0.052, 0.39],
+      [0.028, 0.38],
+      [0, 0.38],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+    10,
+  );
+  const wick = new T.LatheGeometry(
+    [
+      [0, 0.39],
+      [0.03, 0.415],
+      [0.026, 0.455],
+      [0.001, 0.54],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+    8,
+  );
+  const waxFinish = new T.MeshStandardMaterial({
+    color: 0xffc97e,
+    emissive: 0xc4752c,
+    emissiveIntensity: 0.46,
+  });
+  const wickFinish = new T.MeshBasicMaterial({ color: 0xfff4ab });
   function build(i: number) {
     const space = new T.Group(),
       wall = new T.Group(),
@@ -245,28 +272,6 @@ export function castle(textures: T.Texture[], assets: Assets) {
         st.userData.action = 'statue';
       }
     }
-    // Gently tapered wax and individual flame profiles in a suspended constellation.
-    const wax = new T.LatheGeometry(
-      [
-        [0, 0],
-        [0.048, 0],
-        [0.055, 0.01],
-        [0.055, 0.37],
-        [0.052, 0.39],
-        [0.028, 0.38],
-        [0, 0.38],
-      ].map(([x, y]) => new T.Vector2(x, y)),
-      10,
-    );
-    const wick = new T.LatheGeometry(
-      [
-        [0, 0.39],
-        [0.03, 0.415],
-        [0.026, 0.455],
-        [0.001, 0.54],
-      ].map(([x, y]) => new T.Vector2(x, y)),
-      8,
-    );
     const flames: T.Group[] = [];
     for (let j = 0; j < 42; j++) {
       const x = Math.sin(j * 15.177) * 3.91,
@@ -281,21 +286,8 @@ export function castle(textures: T.Texture[], assets: Assets) {
         0.53 + ((j * 7) % 10) * 0.06,
       );
       flame.userData.action = 'light';
-      place(
-        flame,
-        new T.Mesh(
-          wax,
-          new T.MeshStandardMaterial({
-            color: '#ffc97e',
-            emissive: '#c4752c',
-            emissiveIntensity: 0.46,
-          }),
-        ),
-      );
-      place(
-        flame,
-        new T.Mesh(wick, new T.MeshBasicMaterial({ color: '#fff4ab' })),
-      );
+      place(flame, new T.Mesh(wax, waxFinish));
+      place(flame, new T.Mesh(wick, wickFinish));
       place(flame, new T.Sprite(warm), 0, 0.457, 0, 1.38);
       flames.push(flame);
     }
@@ -553,5 +545,5 @@ export function castle(textures: T.Texture[], assets: Assets) {
     }
     return { space, doors, flames, icons, torches, props, cloth, glassMat };
   }
-  return { build, shadow };
+  return { build, shadow, aura };
 }

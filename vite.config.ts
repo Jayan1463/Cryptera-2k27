@@ -9,6 +9,36 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        // Compact embedded GLSL only. Keep preprocessor lines, Three's
+        // unroll directives and token boundaries intact.
+        name: 'compact-world-shaders',
+        apply: 'build',
+        transform(source, id) {
+          if (id.endsWith('/src/world/flight.ts')) {
+            // Strip indentation in the embedded shaders, keeping #include on its own line.
+            return source.replace(/`[^`]*`/g, (shader) =>
+              shader.replace(/^ +/gm, ''),
+            );
+          }
+          if (!id.endsWith('/three/build/three.module.js')) return;
+          return source.replace(
+            /^(?:var \w+|const (?:vertex|fragment)\$\w+) = ".*\\n.*";$/gm,
+            (chunk) =>
+              chunk
+                .split('\\n')
+                .map((line) => {
+                  const text = line.replace(/^(?:\\t)+/, '');
+                  if (/^(?:#|for\b)/.test(text)) return text;
+                  return text
+                    .replace(/ (?=[(),;=*{}\[\]])|(?<=[(,;=*{}\[]) /g, '')
+                    .replace(/ ([-+\/]) (?=[a-zA-Z0-9(])/g, '$1');
+                })
+                .join('\\n')
+                .replace(/([;{}])\\n(?=[a-zA-Z}])/g, '$1'),
+          );
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -44,6 +74,7 @@ export default defineConfig(() => {
       },
     },
     server: {
+      proxy: { '/api': 'http://127.0.0.1:4173' },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -343,7 +343,6 @@ export function GrimoireModal({
                   variant="spell"
                   onClick={() => {
                     if (!isSelectedForReg) onToggleSelect(event.id);
-                    onClose();
                     onGoToRegister();
                   }}
                 >

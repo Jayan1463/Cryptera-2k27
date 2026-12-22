@@ -1,9 +1,20 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Almendra SC';
+  font-display: swap;
+  src: url('/almendra-sc.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lora';
+  font-display: swap;
+  src: url('@fontsource/lora/files/lora-latin-400-normal.woff2') format('woff2');
+}
+
 @theme {
-  --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-display: 'Almendra SC', Georgia, 'Times New Roman', serif;
   --font-body: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
 
   --color-obsidian: #0c0e14;
   --color-slate-stone: #141822;
@@ -254,6 +265,7 @@ body:has(main[data-room]) .backworld {
 @media (max-width: 970px) {
   #main-content[data-room] {
     top: 72px;
+    bottom: max(58px, calc(50px + env(safe-area-inset-bottom)));
     width: 100%;
     border: none;
   }
@@ -261,5 +273,554 @@ body:has(main[data-room]) .backworld {
     left: 12px;
     max-width: none;
     bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+body .sky,
+body:has(.journey3d) header.sky,
+body .sky.solid {
+  top: 14px;
+  left: 2%;
+  width: 96%;
+  height: 66px;
+  padding: 0 1.65%;
+  border: 1px solid #d3a45770;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #300812fa, #0d080aea 35% 75%, #25070ef7);
+  box-shadow:
+    0 10px 28px #03030c55,
+    inset 0 1px #ffda9d14;
+}
+.sky .brand {
+  font-size: clamp(18px, 1.54vw, 25px);
+  letter-spacing: 0.035em;
+}
+.sky .brand img {
+  width: 52px;
+  height: 52px;
+}
+.sky nav {
+  gap: 1.42vw;
+  font: clamp(16px, 1.31vw, 21px)/1.2 var(--font-display);
+}
+.sky button {
+  transition:
+    color 0.25s,
+    text-shadow 0.25s;
+}
+.sky button:hover {
+  text-shadow: 0 0 14px #edc26b99;
+}
+.sky .actions .mobilemenu {
+  display: flex;
+  padding: 9px;
+  margin-left: 6px;
+}
+.sky .goldline {
+  padding: 10px 16px;
+}
+@media (max-width: 1170px) {
+  body .sky nav {
+    display: none;
+  }
+}
+@media (max-width: 970px) {
+  body .sky,
+  body:has(.journey3d) header.sky,
+  body .sky.solid {
+    top: 8px;
+    height: 56px;
+    padding: 0 10px;
+  }
+  .sky .brand img {
+    width: 44px;
+    height: 44px;
+  }
+  .sky .actions {
+    gap: 1px;
+  }
+  .sky .actions .mobilemenu {
+    margin: 0 -7px 0 0;
+  }
+  .sky .goldline {
+    padding: 9px;
+  }
+  .sky .goldline svg {
+    display: none;
+  }
+}
+.astrolabe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: 16px var(--font-display);
+  color: #ffdfa2;
+  padding: 20px;
+}
+.journey3d .astrolabe {
+  position: absolute;
+  right: 5%;
+  top: 12%;
+  pointer-events: none;
+  padding: 10px 16px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #070915c9 24% 86%,
+    transparent
+  );
+  text-shadow: 0 2px 4px black;
+}
+.astrolabe small {
+  font: 11px var(--font-body, serif);
+  letter-spacing: 0.055em;
+}
+.astrolabe [role='timer'] {
+  font: 18px var(--font-mono);
+}
+.astrolabe em {
+  font: italic 13px Lora;
+  color: #eac480;
+}
+.dial {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  aspect-ratio: 1;
+  border: 3px double #f2cb82;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #111120 53%, transparent 54%),
+    repeating-conic-gradient(#f7d586 0deg 2deg, #261f1b 3deg 15deg);
+  box-shadow: 0 0 16px #c4874140;
+}
+.dial:after {
+  content: '✧';
+  font-size: 26px;
+  grid-area: 1/1;
+}
+.dial i {
+  grid-area: 1/1;
+  height: 38px;
+  width: 2px;
+  background: linear-gradient(#ffcf71 46%, transparent 47%);
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .astrolabe {
+    top: max(68px, 9%);
+    left: 0;
+    right: 0;
+    padding: 6px;
+  }
+  .astrolabe .dial {
+    width: 42px;
+  }
+}
+@media (max-height: 560px) {
+  .journey3d .astrolabe {
+    display: none;
+  }
+}
+body:has(dialog[open]),
+body:has(dialog[open]) #main-content[data-room],
+body:has([role='dialog']) #main-content[data-room] {
+  overflow: hidden;
+}
+dialog.atlas[open] {
+  animation: reveal 0.32s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(12px);
+  }
+}
+dialog.portrait {
+  overflow: visible;
+  text-align: center;
+  border: 3px double #ffcd76;
+  box-shadow: 0 0 48px #e5973244;
+  transition:
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete,
+    opacity 0.2s;
+}
+dialog.portrait:not([open]) {
+  opacity: 0;
+}
+.portrait > div {
+  max-height: 80dvh;
+  overflow: auto;
+  background: radial-gradient(ellipse at top, #503727, #13121c 70%);
+}
+.portrait button,
+.patron-page button.float-right {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 10px;
+  background: #271e19;
+  border: 1px solid #efc289;
+  border-radius: 50%;
+  color: #ffd891;
+  z-index: 2;
+}
+.portrait .seal {
+  display: grid;
+  place-items: center;
+  margin: 12px auto;
+  border: 4px double #ebbd71;
+  border-radius: 50%;
+  width: 86px;
+  height: 86px;
+  color: #f7d790;
+  font: 28px var(--font-display);
+}
+.portrait blockquote {
+  margin: 28px auto;
+  font-style: italic;
+  color: #f4d49b;
+}
+.portrait:after {
+  content: '✦　·　✧　　 ✦　　　 ·　✧';
+  position: absolute;
+  inset: 0 0 auto;
+  color: #ffc35c;
+  pointer-events: none;
+  animation: dust 1.2s both;
+}
+@keyframes dust {
+  to {
+    opacity: 0;
+    transform: translateY(-45px) scale(1.3);
+  }
+}
+.campus {
+  color: #482907;
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+.campus h3 {
+  font: 18px var(--font-display);
+}
+.campus div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  background:
+    linear-gradient(32deg, transparent 49%, #99642266 50%, transparent 51%),
+    linear-gradient(-32deg, transparent 49%, #99642266 50%, transparent 51%);
+}
+.campus button {
+  min-height: 46px;
+  background: #f7e4bc;
+  border: 1px solid #986733;
+  border-radius: 5px;
+}
+.campus button[aria-pressed='true'] {
+  color: #ffdc99;
+  background: #39251a;
+  box-shadow: 0 0 12px #c88b38;
+}
+dialog.patron-page {
+  width: min(940px, 96vw);
+  max-height: 90dvh;
+  background:
+    linear-gradient(#080812b3, #080812f5),
+    url('/academy.jpg') center/cover;
+}
+.patrons {
+  text-align: center;
+  color: #e8d4b2;
+}
+.patrons h1 {
+  font: clamp(30px, 5vw, 60px) var(--font-display);
+  margin: 10px auto 30px;
+  color: #ffd17d;
+}
+.patrons section {
+  padding: 14px 0;
+  border-top: 1px solid #c5965066;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.patrons section h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.patrons img {
+  max-width: 180px;
+  background: white;
+  padding: 10px;
+}
+.wizard-menu p {
+  color: #ebc282;
+  margin-bottom: 15px;
+}
+#register input,
+#register select {
+  font-size: 16px;
+  scroll-margin-block: 100px;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.atlas,
+  .portrait:after {
+    animation: none !important;
+  }
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .roam:not([aria-pressed='true']) {
+    top: calc(9% + 56px);
+    right: auto;
+    left: 5%;
+    z-index: 1;
+    text-shadow: 0 1px 5px black;
+  }
+  .journey3d .astrolabe {
+    width: fit-content;
+    margin: auto;
+    background: #090c17cc;
+    border-radius: 8px;
+  }
+}
+.journey3d .wizard-menu .row {
+  color: #f6d896;
+}
+.tomes button[data-guided='true'] {
+  color: #ffda83;
+  text-shadow: 0 0 10px #ffba49;
+}
+.sky nav button[aria-current]:after {
+  animation: reveal 0.3s ease-out;
+}
+dialog.patron-page .patrons section {
+  gap: 10px;
+}
+@media (max-width: 540px) {
+  .patrons section {
+    justify-content: center;
+    flex-direction: column;
+  }
+  .patrons section h2 {
+    font-size: 16px;
+  }
+}
+
+/* The scene owns travel visibility. Branding stays within the existing text overlay. */
+.sky .brand span {
+  color: transparent;
+  background: linear-gradient(#daa050, #fff1bd 34%, #edbb67 65%, #ac622b 86%);
+  background-clip: text;
+  white-space: nowrap;
+}
+.sky .brand,
+.sky .goldline,
+.commands button,
+.inscription .room-title,
+.font-display,
+.quests button,
+.title p,
+.atlas h2 {
+  font-weight: 400;
+}
+.sky .goldline,
+.commands button {
+  font: 400 clamp(15px, 1.14vw, 19px)/1.2 var(--font-display);
+  letter-spacing: 0.045em;
+}
+.sky .goldline {
+  background: linear-gradient(120deg, #380812, #63101d, #31060e);
+}
+.journey3d .inscription:has(.edition) {
+  text-align: center;
+  width: min(41vw, 635px);
+}
+.journey3d .inscription h1:not(.room-title) {
+  margin: 1.8vh auto;
+  width: min(31vw, 39svh, 390px);
+  aspect-ratio: 1;
+  font-size: 0;
+  background: url('/cryptera.webp') center / contain no-repeat;
+  filter: drop-shadow(0 6px 12px #0b0305bb);
+}
+.journey3d .inscription .edition {
+  display: none;
+}
+.inscription:has(.edition) :is(.rubric, .commands) {
+  justify-content: center;
+}
+.inscription:has(.edition) .rubric::after {
+  content: '';
+  height: 1px;
+  width: 42px;
+  background: #d8aa66;
+}
+.journey3d .rubric,
+.journey3d .deck,
+.journey3d .roam {
+  font-family: var(--font-body);
+  font-weight: 400;
+  letter-spacing: 0.09em;
+}
+.journey3d .tomes button,
+.atlas .menu-link,
+.atlas .event-link {
+  font: 400 clamp(18px, 1.5vw, 24px)/1.3 var(--font-display);
+}
+.atlas .event-link small {
+  font: 14px/1.6 var(--font-body);
+}
+.enchanted-action {
+  font: 400 17px/1.3 var(--font-display);
+}
+.registration-title {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 24px;
+  align-items: center;
+}
+.registration-title img {
+  grid-row: 1 / 4;
+}
+.registration-title h2 {
+  color: #f8d58e;
+}
+footer img {
+  flex: none;
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .inscription:has(.edition) {
+    left: 4%;
+    right: 4%;
+    width: auto;
+    bottom: 11%;
+  }
+  .journey3d .inscription h1:not(.room-title) {
+    width: min(41vw, 18svh);
+    margin: 1svh auto;
+  }
+  .inscription:has(.edition) .rubric::after {
+    width: 23px;
+  }
+  .journey3d .rubric {
+    letter-spacing: 0.055em;
+  }
+  .journey3d .commands button {
+    font-size: 14px;
+  }
+  .journey3d .commands {
+    gap: 14px;
+  }
+  .journey3d .tomes button {
+    font-size: 17px;
+  }
+}
+@media (max-width: 600px) {
+  .registration-title {
+    column-gap: 12px;
+  }
+  .registration-title img {
+    width: 72px;
+    grid-row: 1 / 3;
+  }
+  .registration-title p:first-of-type {
+    letter-spacing: 0.09em;
+    font-size: 10px;
+  }
+  .registration-title p:last-child {
+    grid-column: 1/-1;
+  }
+  .registration-title h2 {
+    font-size: 26px;
+  }
+  footer {
+    text-align: center;
+    padding-bottom: 90px;
+  }
+  .sky .brand {
+    gap: 5px;
+    font-size: clamp(14px, 4.3vw, 18px);
+  }
+  .sky .goldline {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .journey3d .commands {
+    gap: 10px;
+  }
+  .journey3d .commands .begin {
+    padding-inline: 11px;
+  }
+  .journey3d .commands button {
+    font-size: 13px;
+    letter-spacing: 0.025em;
+  }
+  .journey3d .deck {
+    letter-spacing: 0.025em;
+  }
+  .journey3d .deck button {
+    min-width: 36px;
+  }
+  .journey3d .astrolabe {
+    gap: 9px;
+  }
+  .journey3d .astrolabe small {
+    font-size: 10px;
+  }
+}
+@media (max-aspect-ratio: 95/100) and (max-height: 710px) {
+  .journey3d .inscription h1:not(.room-title) {
+    width: 16svh;
+  }
+  .journey3d .inscription:has(.edition) .commands {
+    margin-top: 10px;
+  }
+  .journey3d .rubric {
+    font-size: 8px;
+  }
+  .journey3d .inscription p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .journey3d .astrolabe {
+    padding-block: 2px;
+  }
+  .journey3d .tomes button {
+    font-size: 15px;
+    padding-block: 4px;
+  }
+}
+@media (max-aspect-ratio: 95/100) and (max-height: 610px) {
+  .journey3d .inscription:has(.edition) .rubric {
+    display: none;
+  }
+  .journey3d .inscription:has(.edition) {
+    bottom: 12%;
+  }
+  .journey3d .inscription .room-title {
+    font-size: 7.5vw;
+    margin-top: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .sky .brand span {
+    color: ButtonText;
+  }
+  .journey3d .inscription h1:not(.room-title) {
+    font-size: 1.5rem;
+    aspect-ratio: auto;
+  }
+  .journey3d .inscription .edition {
+    display: block;
+  }
+}
+@media (min-aspect-ratio: 95/100) {
+  .journey3d .inscription h1.room-title {
+    max-width: 7.1em;
+    text-wrap: balance;
   }
 }

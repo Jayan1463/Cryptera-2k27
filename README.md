@@ -12,11 +12,11 @@ npm run build
 npm start
 ```
 
-Visit http://127.0.0.1:4173. The default server has registration disabled. For UI development, use npm run dev -- --host 127.0.0.1 on port 3000. Vite dev and preview have no API.
+Visit http://127.0.0.1:4173. The default server has registration disabled. For UI development, use npm run dev -- --host 127.0.0.1 on port 3000. Vite proxies /api to the local Express server on port 4173. Run npm start alongside the development server for registration. See [the refinement report](qa/refinement/REPORT.md).
 
 ## Publishing
 
-1. Review src/data/symposiumData.ts with CIT. All inherited events, room names, rules, team entries, notices, prizes and dates are draft data. Review the countdown in src/App.tsx and the contact strip. Keep dates consistent with the schedule clock, which assumes a February 19–20 programme in India. The map navigates site sections. It is not a campus map.
+1. Review src/data/symposiumData.ts with CIT. All inherited events, room names, rules, team entries, notices, prizes and dates are draft data. Review the opening time and sponsors in src/components/AcademyExtras.tsx and the contact strip. Keep dates consistent with the schedule clock, which assumes a February 19–20 programme in India. The campus diagram is schematic. The second map navigates virtual rooms.
 2. Clear artwork rights, event branding, real names and quotes. Obtain approved terms, privacy notice, contact and retention policy. Replace preview messaging only after approval.
 3. Build using npm ci and npm run build. Keep runtime TypeScript, tsx and dependencies available. Deploy the Node server behind an HTTPS reverse proxy on the same host, forwarding to loopback PORT (default 4173). Apply per-client rate limiting at the edge. The app limits JSON requests to 8 KiB and 30 submissions per source address per minute. It ignores forwarded IP headers, so proxy users share the app limit. Size this appropriately before launch.
 4. Only for approved, single-submission registration without payments, set REGISTRATION_OPEN=true and REGISTRATION_DB to an absolute SQLite filename on a persistent private volume outside this project and any static directory. Restrict access to the service account, encrypt the volume, and arrange backups and deletion. Run a single server instance. No secrets belong in VITE variables. Never use :memory: for live registrations.
@@ -32,7 +32,7 @@ The chamber geometry and raycasting are in src/world. Assets and use restriction
 
 ## Repeatable QA
 
-Start the production build with an isolated temporary database in a separate terminal. The browser scripts submit synthetic data only at the exact URL below. Never point that port at real data.
+Start the production build with an isolated temporary database in a separate terminal. The legacy smoke test submits synthetic data on 4279. The refinement suite uses a separate isolated server on 4381. Never point that port at real data.
 
 ```sh
 REGISTRATION_OPEN=true REGISTRATION_DB=:memory: PORT=4279 npm start

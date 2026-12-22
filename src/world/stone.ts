@@ -176,7 +176,9 @@ export function structure() {
       }
       g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     }
-    (batches[type] ??= []).push(g.index ? g.toNonIndexed() : g);
+    // Every source primitive is indexed. Preserve shared vertices through
+    // the merge so crossing a doorway doesn't shade each corner six times.
+    (batches[type] ??= []).push(g);
   };
   const stone = (
     x: number,
@@ -289,8 +291,8 @@ export function structure() {
     stone(s * 4.13, 6, -11.96, 5.55, 12, 0.3);
     for (const d of [1.55, 1.83, 2.13])
       emit('rock', relief().scale(0.44, 0.68, 0.44), s * d, rise, -11.64);
-    rib(0, 4.7, -11.62, 2.16, 2.05, 0.22);
   }
+  rib(0, 4.7, -11.62, 2.16, 2.05, 0.22);
   stone(0, 9.02, -11.96, 2.8, 6, 0.31);
   emit('glass', new T.CircleGeometry(2.64, 96), 0, 8.83, -11.58);
   for (const r of [0.42, 0.54, 2.19, 2.54, 2.68, 2.83])

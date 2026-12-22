@@ -11,12 +11,16 @@
   cursor: grab;
 }
 .veil {
+  transition: opacity 0.48s;
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
     linear-gradient(90deg, #040712ed, #050915a6 29%, transparent 63%),
     linear-gradient(#04070fc7, transparent 22%, transparent 73%, #03060eeb);
+}
+.veil.transit {
+  opacity: 0.18;
 }
 .inscription {
   position: absolute;
@@ -25,13 +29,12 @@
   translate: 0 -46%;
   max-width: 50vw;
   pointer-events: none;
-  transition:
-    opacity 0.4s,
-    filter 0.4s;
+  transition: opacity 0.32s;
 }
 .inscription.moving {
-  opacity: 0.13;
-  filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
 }
 .inscription button,
 .deck > * {
@@ -237,8 +240,9 @@
 }
 .speech {
   position: absolute;
-  right: 8vw;
+  right: 24%;
   bottom: 12%;
+  max-width: 34vw;
   padding: 16px;
   background: #0c101bec;
   border-inline-start: 2px solid #d4af71;
@@ -454,12 +458,25 @@ body:has(.journey3d) .sky {
 @media (max-aspect-ratio: 95/100) {
   .journey3d .speech {
     top: 43%;
+    bottom: auto;
+    left: 4%;
+    right: auto;
+    width: 89%;
+    max-width: none;
     font-size: 12px;
     padding: 8px 12px;
-    max-height: 13vh;
+    max-height: 10vh;
     overflow: auto;
   }
-  .journey3d:has(.speech) .roam {
-    opacity: 0.35;
+
+  .journey3d:has(.room-title) .roam:not([aria-pressed='true']) {
+    top: auto;
+    bottom: 11%;
+    left: 5%;
+    font-size: 9px;
+    padding: 2px 0;
+  }
+  .journey3d:has(.room-title) .inscription {
+    bottom: 15%;
   }
 }

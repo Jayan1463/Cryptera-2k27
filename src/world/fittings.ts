@@ -173,7 +173,7 @@ export function fittings(
         gold,
       );
       hoop.rotation.set(0.35 + k * 0.095, 0.24 * k, 0);
-      hoop.position.set(1, 2.3, -2.4);
+      hoop.position.set(1, 2.3, -5.6);
       parent.add(hoop);
     }
   }

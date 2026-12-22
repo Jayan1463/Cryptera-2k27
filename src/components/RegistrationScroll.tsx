@@ -39,16 +39,28 @@ export function RegistrationScroll({
   const [latestSealedPass, setLatestSealedPass] =
     useState<RegistrationRecord | null>(null);
 
-  const [enabled, enable] = useState(false);
+  const [enabled, enable] = useState<boolean | null>(null);
+  const [attempt, retry] = useState(0);
+  const [offline, setOffline] = useState(false);
   const [busy, pending] = useState(false);
   const [consent, agree] = useState(false);
   const [failure, fail] = useState('');
   useEffect(() => {
-    fetch('/api/registration')
-      .then((r) => r.json())
+    const controller = new AbortController();
+    setOffline(false);
+    fetch('/api/registration', {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+    })
+      .then((r) => {
+        if (!r.ok) throw Error('Registration unavailable');
+        return r.json();
+      })
       .then((data) => enable(data.enabled === true))
-      .catch(() => enable(false));
-  }, []);
+      .catch(() => {
+        if (!controller.signal.aborted) setOffline(true);
+      });
+    return () => controller.abort();
+  }, [attempt]);
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!enabled || busy || !consent) return;
@@ -70,6 +82,25 @@ export function RegistrationScroll({
         Object.values(validation.errors)[0] ??
         'Please review the highlighted fields.';
       onValidationError(firstMsg);
+      const invalid = {
+        fullName: 'fullname',
+        email: 'email',
+        college: 'college',
+        phone: 'phone',
+        yearOfStudy: 'year',
+        selectedEventIds: 'events',
+        teamName: 'team',
+      };
+      const first = Object.keys(
+        validation.errors,
+      )[0] as keyof RegistrationInput;
+      document
+        .querySelector<HTMLInputElement>(
+          first === 'selectedEventIds'
+            ? '#register input[type=checkbox]'
+            : '#reg-' + invalid[first],
+        )
+        ?.focus();
       return;
     }
 
@@ -99,13 +130,6 @@ export function RegistrationScroll({
         createdAt: result.createdAt,
       };
       setLatestSealedPass(record);
-      setTimeout(
-        () =>
-          document
-            .getElementById('receipt')
-            ?.scrollIntoView({ block: 'center' }),
-        100,
-      );
       onRegisterSuccess(record);
       agree(false);
     } catch (error) {
@@ -141,7 +165,13 @@ export function RegistrationScroll({
       className="relative border-t border-[#D4A853]/20 bg-[#0A0C12] py-24 sm:py-28"
     >
       <div className="mx-auto max-w-5xl px-6">
-        <div className="mb-10 max-w-2xl">
+        <div className="registration-title mb-8">
+          <img
+            src="/cryptera.webp"
+            width="104"
+            height="104"
+            alt="CRYPTERA 2K27"
+          />
           <p className="text-xs font-medium tracking-[0.22em] text-[#D4A853]">
             CHAPTER VI · THE INVITATION CHAMBER
           </p>
@@ -152,9 +182,23 @@ export function RegistrationScroll({
             Symposium Registration
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[#CFC3AE]">
-            {enabled
-              ? 'One submission per email. Choose all your events before submitting.'
-              : 'Registration is closed. Bookmark events while you wait for opening details.'}
+            {offline ? (
+              <>
+                Registration service unavailable.{' '}
+                <button
+                  className="underline"
+                  onClick={() => retry((n) => n + 1)}
+                >
+                  Retry connection
+                </button>
+              </>
+            ) : enabled === null ? (
+              'Checking registration availability…'
+            ) : enabled ? (
+              'One submission per email. Choose all your events before submitting.'
+            ) : (
+              'Registration is closed. You can prepare your details here. Nothing is submitted until intake opens.'
+            )}
           </p>
         </div>
 
@@ -175,14 +219,14 @@ export function RegistrationScroll({
             }}
             transition={{
               y: { type: 'spring', stiffness: 180, damping: 20 },
-              rotate: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' },
+              rotate: { duration: 2.2, repeat: 1, ease: 'easeInOut' },
             }}
             className="pointer-events-none absolute right-6 top-16 hidden text-[#5B3D1D]/65 md:block"
           >
             <Feather className="h-9 w-9" />
           </motion.div>
 
-          <fieldset disabled={!enabled || busy}>
+          <fieldset disabled={busy}>
             <form
               onSubmit={handleSubmit}
               noValidate
@@ -427,7 +471,9 @@ export function RegistrationScroll({
                   disabled={!enabled || busy || !consent}
                 >
                   {!enabled
-                    ? 'Registration closed'
+                    ? enabled === null
+                      ? 'Unavailable'
+                      : 'Registration closed'
                     : busy
                       ? 'Submitting…'
                       : 'Submit registration'}
@@ -450,7 +496,7 @@ export function RegistrationScroll({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-8 break-all flex flex-col items-start justify-between gap-4 rounded-sm border border-[#8B2635]/50 bg-[#FBF2E1] p-5 sm:flex-row sm:items-center"
+                className="mt-8 break-words flex flex-col items-start justify-between gap-4 rounded-sm border border-[#8B2635]/50 bg-[#FBF2E1] p-5 sm:flex-row sm:items-center"
               >
                 <div className="flex items-center gap-4">
                   <motion.div
@@ -465,7 +511,7 @@ export function RegistrationScroll({
                     <p className="font-display text-base font-semibold text-[#24160C]">
                       Registration recorded for {latestSealedPass.fullName}
                     </p>
-                    <p className="mt-0.5 font-mono text-xs text-[#7A202E]">
+                    <p className="mt-0.5 break-all font-mono text-xs text-[#7A202E]">
                       Receipt {latestSealedPass.passId}
                       <a
                         className="block underline"

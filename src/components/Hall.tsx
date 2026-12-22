@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import {
+  ChevronDown,
   ArrowRight,
   AudioLines,
-  ChevronDown,
   Compass,
   Menu,
   SlidersHorizontal,
@@ -15,7 +15,8 @@ import {
   type SectionId,
   type SymposiumEvent,
 } from '../data/symposiumData';
-import { AcademyCrest } from './AcademyCrest';
+import { Patrons } from './AcademyExtras';
+
 import { academyAudio } from '../utils/audio';
 import './hall.css';
 
@@ -37,12 +38,14 @@ const links = [
   ['library', 'Events'],
   ['lab', 'Workshops'],
   ['schedule', 'Schedule'],
-  ['owl-tower', 'Contact'],
+  ['contact', 'Contact'],
+  ['owl-tower', 'Team & Announcements'],
+  ['sponsors', 'Sponsors'],
 ] as const;
 const extra = [
   ['arena', 'Duelling Arena'],
   ['oracle', 'Sorting Oracle'],
-  ['owl-tower', 'Team & announcements'],
+
   ['faq', 'FAQ'],
   ['settings', 'Experience settings'],
 ] as const;
@@ -63,6 +66,28 @@ export function SkyNav({
     window.addEventListener('experience', menu);
     return () => window.removeEventListener('experience', menu);
   }, []);
+  const schedulePosition = useRef<number | null>(null);
+  useEffect(() => {
+    function restore() {
+      if (schedulePosition.current === null) return;
+      const top = schedulePosition.current;
+      schedulePosition.current = null;
+      set('schedule');
+      dialog.current?.showModal();
+      requestAnimationFrame(() => {
+        if (dialog.current) dialog.current.scrollTop = top;
+      });
+    }
+    const clear = () => {
+      schedulePosition.current = null;
+    };
+    window.addEventListener('cancel-schedule', clear);
+    window.addEventListener('restore-schedule', restore);
+    return () => {
+      window.removeEventListener('restore-schedule', restore);
+      window.removeEventListener('cancel-schedule', clear);
+    };
+  }, []);
   const [query, search] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const [scrolled, scroll] = useState(false);
@@ -72,8 +97,24 @@ export function SkyNav({
     window.addEventListener('scroll', update);
     return () => window.removeEventListener('scroll', update);
   }, []);
+  useEffect(() => {
+    function sync() {
+      if (location.hash === '#sponsors') visit('sponsors');
+      else if (panel === 'sponsors') dialog.current?.close();
+    }
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [panel]);
   function visit(id: string) {
-    if (['schedule', 'faq', 'settings', 'menu'].includes(id)) {
+    if (id === 'sponsors' && location.hash !== '#sponsors')
+      location.hash = 'sponsors';
+    if (
+      ['contact', 'sponsors', 'schedule', 'faq', 'settings', 'menu'].includes(
+        id,
+      )
+    ) {
+      schedulePosition.current = null;
       search('');
       set(id);
       dialog.current?.showModal();
@@ -86,22 +127,19 @@ export function SkyNav({
     <>
       <header className={'sky ' + (scrolled ? 'solid' : '')}>
         <button className="brand" onClick={() => go('great-hall')}>
-          <AcademyCrest />
-          Cryptera
+          <img src="/cryptera.webp" width="52" height="52" alt="" />
+          <span>CRYPTERA 2K27</span>
         </button>
         <nav aria-label="Primary">
           {links.map(([id, name]) => (
             <button
-              aria-current={current === id ? 'location' : undefined}
+              aria-current={(panel || current) === id ? 'location' : undefined}
               key={id}
               onClick={() => visit(id)}
             >
               {name}
             </button>
           ))}
-          <button onClick={() => visit('menu')}>
-            More <ChevronDown size={14} />
-          </button>
         </nav>
         <div className="actions">
           <button className="goldline" onClick={() => go('register')}>
@@ -127,7 +165,12 @@ export function SkyNav({
       )}
       <dialog
         ref={dialog}
-        className="atlas"
+        onClose={() => {
+          if (location.hash === '#sponsors')
+            history.replaceState(null, '', location.pathname + location.search);
+          set('');
+        }}
+        className={'atlas ' + (panel === 'sponsors' ? 'patron-page' : '')}
         aria-labelledby="panel-name"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
@@ -144,6 +187,8 @@ export function SkyNav({
           <h2 id="panel-name">
             {
               {
+                contact: 'Contact',
+                sponsors: 'Sponsors',
                 schedule: 'Event schedule',
                 faq: 'Common questions',
                 menu: 'The academy',
@@ -153,11 +198,23 @@ export function SkyNav({
           </h2>
           {panel === 'menu' &&
             [...links, ...extra].map(([id, name]) => (
-              <button className="row" key={name} onClick={() => visit(id)}>
+              <button
+                className="row menu-link"
+                key={name}
+                onClick={() => visit(id)}
+              >
                 {name}
                 <ArrowRight size={16} />
               </button>
             ))}
+          {panel === 'sponsors' && <Patrons />}
+          {panel === 'contact' && (
+            <>
+              <p>Department of Computer Science &amp; Engineering</p>
+              <p>Coimbatore Institute of Technology</p>
+              <h3>Secretariat</h3>Email address awaiting CIT confirmation.
+            </>
+          )}
           {panel === 'settings' && configure}
           {panel === 'faq' && (
             <>
@@ -196,8 +253,9 @@ export function SkyNav({
                 .map((e) => (
                   <button
                     key={e.id}
-                    className="row"
+                    className="row event-link"
                     onClick={() => {
+                      schedulePosition.current = dialog.current?.scrollTop ?? 0;
                       dialog.current?.close();
                       open(e);
                     }}
@@ -257,21 +315,14 @@ export function Hall({
       }}
     >
       <div className="title">
-        <svg viewBox="0 0 200 90" aria-hidden fill="none" stroke="currentColor">
-          <circle cx="100" cy="45" r="31" />
-          <circle cx="100" cy="45" r="36" strokeDasharray="1 5" />
-          <path d="M4 45H196M100 1V89M72 17L128 73M128 17L72 73M100 5L109 36L139 45L109 54L100 85L91 54L61 45L91 36Z" />
-          <path
-            fill="currentColor"
-            d="M100 3L104 40L143 45L104 49L100 87L96 49L57 45L96 40ZM38 39l4 6-4 6-4-6zm124 0l4 6-4 6-4-6z"
+        <h1 id="hero-heading">
+          <img
+            src="/cryptera.webp"
+            width="340"
+            height="340"
+            alt="CRYPTERA 2K27"
           />
-        </svg>
-        <h1 id="hero-heading">CRYPTERA</h1>
-        <div className="year">
-          <span />
-          2K27
-          <span />
-        </div>
+        </h1>
         <p>National Level Technical Symposium</p>
         <small>
           Department of Computer Science &amp; Engineering

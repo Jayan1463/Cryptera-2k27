@@ -1,3 +1,4 @@
+import { Countdown, Portrait } from './components/AcademyExtras';
 import {
   lazy,
   Suspense,
@@ -92,11 +93,12 @@ export default function App() {
   );
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
   const [quality, setQuality] = useState(() => preference('quality', 'Auto'));
-  const [tier, setTier] = useState('Medium');
+  const [tier, setTier] = useState(quality === 'Auto' ? 'Medium' : quality);
   const finish = useCallback(() => {
     remember('seen', 'yes');
     setGatesOpen(true);
   }, []);
+  const [portrait, setPortrait] = useState<number | null>(null);
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState(false);
   const [destination, setDestination] = useState<SectionId>('great-hall');
@@ -346,19 +348,45 @@ export default function App() {
       if (
         e.key === 'Escape' &&
         !document.querySelector('dialog[open],[role=dialog]')
-      )
+      ) {
         setDetail(false);
+        setRegistering(false);
+        origin.current = null;
+        window.dispatchEvent(new Event('cancel-schedule'));
+      }
     };
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
   }, [panel]);
+  const origin = useRef<{
+    room: SectionId;
+    detail: boolean;
+    castle: boolean;
+    top: number;
+    event: SymposiumEvent | null;
+    focus: HTMLElement | null;
+  } | null>(null);
+  const [registering, setRegistering] = useState(false);
   function readSection(id: SectionId) {
+    if (id === 'register' && (!registering || openEvent)) {
+      origin.current = {
+        room: inCastle ? destination : activeSection,
+        detail,
+        castle: inCastle,
+        top: panel
+          ? document.getElementById('main-content')!.scrollTop
+          : window.scrollY,
+        event: openEvent,
+        focus: document.activeElement as HTMLElement,
+      };
+      setRegistering(true);
+    }
     if (!inCastle) {
       scrollSection(id);
       return;
     }
     setDetail(true);
-    setDestination(id);
+    if (id !== 'register') setDestination(id);
     setActiveSection(id);
     requestAnimationFrame(() => {
       const main = document.getElementById('main-content');
@@ -368,6 +396,9 @@ export default function App() {
   }
   const navigateToSection = useCallback(
     (section: SectionId) => {
+      window.dispatchEvent(new Event('cancel-schedule'));
+      origin.current = null;
+      setRegistering(false);
       setDestination(section);
       if (!webglReady) {
         scrollSection(section);
@@ -378,13 +409,14 @@ export default function App() {
       setActiveSection(section);
       activeSectionRef.current = section;
       window.scrollTo({ top: 0, behavior: 'instant' });
-      academyAudio.playParchmentFlip();
     },
     [webglReady, scrollSection],
   );
   const programme = (id: SectionId) => {
     setDetail(false);
     setDestination(id);
+    setRegistering(false);
+    origin.current = null;
     setReading(true);
     finish();
     requestAnimationFrame(() => {
@@ -396,32 +428,14 @@ export default function App() {
     document.documentElement.classList.toggle('still', reducedMotion);
     remember('guide3', guide);
     remember('quality', quality);
-    let frame = 0;
-    function apply(t: string) {
-      document.documentElement.dataset.quality = t;
-      setTier(t);
-    }
-    if (quality === 'Auto') {
-      const start = performance.now();
-      let n = 0;
-      function measure(t: number) {
-        n++;
-        if (t - start < 1600) frame = requestAnimationFrame(measure);
-        else
-          apply(
-            n < 40
-              ? 'Low'
-              : n < 75 || innerWidth < 800
-                ? 'Medium'
-                : navigator.hardwareConcurrency >= 8
-                  ? 'Ultra'
-                  : 'High',
-          );
-      }
-      frame = requestAnimationFrame(measure);
-    } else apply(quality);
-    return () => cancelAnimationFrame(frame);
-  }, [quality, guide, reducedMotion]);
+  }, [guide, reducedMotion, quality]);
+  useEffect(() => {
+    setTier(quality === 'Auto' ? 'Medium' : quality);
+  }, [quality]);
+  useEffect(() => {
+    document.documentElement.dataset.quality = tier;
+  }, [tier]);
+
   const seen = useRef(new Set<string>());
   useEffect(() => {
     if (inCastle || guide === 'Off' || openEvent || mapOpen) return;
@@ -625,7 +639,29 @@ export default function App() {
       nowMs: Date.now(),
     });
     syncMascotUi();
-    showNotice('Registration recorded', `Save your receipt below.`, 'success');
+    showNotice(
+      'Registration recorded',
+      'Your receipt is available in Registration.',
+      'success',
+    );
+    const back = origin.current;
+    origin.current = null;
+    setRegistering(false);
+    if (!back) return;
+    setDetail(back.detail);
+    setDestination(back.room);
+    setActiveSection(back.room);
+    activeSectionRef.current = back.room;
+    setOpenEvent(back.event);
+    requestAnimationFrame(() => {
+      const target =
+        back.castle && back.detail
+          ? document.getElementById('main-content')
+          : window;
+      target?.scrollTo({ top: back.top, behavior: 'instant' });
+      if (!back.event && back.focus?.isConnected)
+        back.focus.focus({ preventScroll: true });
+    });
   }, [showNotice, syncMascotUi, triggerBurst]);
 
   const handleDeletePass = useCallback((passId: string) => {
@@ -706,6 +742,15 @@ export default function App() {
             read={() => readSection(destination)}
             open={handleOpenEvent}
             quality={tier}
+            adapt={quality === 'Auto' ? setTier : undefined}
+            register={(event) => {
+              if (event)
+                setSelectedForReg((ids) =>
+                  ids.includes(event.id) ? ids : [...ids, event.id],
+                );
+              readSection('register');
+            }}
+            portrait={setPortrait}
             guide={guide}
             still={reducedMotion}
             map={() => setMapOpen(true)}
@@ -731,6 +776,7 @@ export default function App() {
       )}
 
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+        <Portrait index={portrait} close={() => setPortrait(null)} />
         <SkyNav
           go={(id) =>
             id === 'register' ? readSection(id) : navigateToSection(id)
@@ -784,7 +830,9 @@ export default function App() {
                 <button
                   className="row"
                   onClick={() => {
-                    document.querySelector('dialog')?.close();
+                    document
+                      .querySelector<HTMLDialogElement>('dialog[open]')
+                      ?.close();
                     inCastle
                       ? programme(destination)
                       : navigateToSection(destination);
@@ -804,7 +852,9 @@ export default function App() {
               <button
                 className="row"
                 onClick={() => {
-                  document.querySelector('dialog')?.close();
+                  document
+                    .querySelector<HTMLDialogElement>('dialog[open]')
+                    ?.close();
                   setMapOpen(true);
                 }}
               >
@@ -816,7 +866,9 @@ export default function App() {
 
         <main
           tabIndex={-1}
-          data-room={panel ? destination : undefined}
+          data-room={
+            panel ? (registering ? 'register' : destination) : undefined
+          }
           hidden={inCastle && !panel}
           id="main-content"
           className="relative z-10"
@@ -831,7 +883,7 @@ export default function App() {
               finish={finish}
             />
           )}
-          <Countdown />
+          {!inCastle && <Countdown />}
           {/* CHAPTER I: The Grand Library (Technical Events) */}
           <section
             id="library"
@@ -948,6 +1000,7 @@ export default function App() {
 
           {/* CHAPTER V: Owl Tower (Letters & Moving Portraits) */}
           <OwlTowerSection
+            portrait={setPortrait}
             onLetterOpen={(subject) => {
               academyAudio.playParchmentFlip();
               setOwlSignal((s) => s + 1);
@@ -984,7 +1037,7 @@ export default function App() {
           className="relative z-10 border-t border-[#D4A853]/18 bg-[#090B10] py-10"
         >
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-[#A89A82] sm:flex-row">
-            <p className="font-display text-sm text-[#DFCA9F]">CRYPTERA 2K27</p>
+            <img src="/cryptera.webp" width="94" height="94" alt="CRYPTERA 2K27" />
             <p>
               Department of Computer Science & Engineering · Annual Technical
               Symposium
@@ -1031,9 +1084,15 @@ export default function App() {
           isSelectedForReg={
             openEvent ? selectedForReg.includes(openEvent.id) : false
           }
-          onClose={() => setOpenEvent(null)}
+          onClose={() => {
+            setOpenEvent(null);
+            window.dispatchEvent(new Event('restore-schedule'));
+          }}
           onToggleSelect={handleToggleSelectForReg}
-          onGoToRegister={() => readSection('register')}
+          onGoToRegister={() => {
+            readSection('register');
+            setOpenEvent(null);
+          }}
         />
         <AcademyMapModal
           open={mapOpen}
@@ -1046,33 +1105,6 @@ export default function App() {
         />
         <OwlNotification notice={notice} onDismiss={() => setNotice(null)} />
       </MotionConfig>
-    </div>
-  );
-}
-
-function Countdown() {
-  const [now, time] = useState(Date.now);
-  useEffect(() => {
-    const t = setInterval(() => time(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const left = Math.max(
-    0,
-    Math.floor((Date.parse('2027-02-19T08:15:00+05:30') - now) / 1000),
-  );
-  return (
-    <div className="text-center border-y border-[#bb9655]/40 py-10 px-5 bg-[#0f0e11]">
-      <p className="font-display text-xl text-[#e3c18a]">
-        19–20 February 2027 · Provisional
-      </p>
-      <div className="font-mono my-4 text-2xl">
-        {Math.floor(left / 86400)}d {Math.floor(left / 3600) % 24}h{' '}
-        {Math.floor(left / 60) % 60}m {left % 60}s
-      </div>
-      <p className="text-sm">
-        Programme preview · Events, venues, prizes and team details await CIT
-        approval.
-      </p>
     </div>
   );
 }

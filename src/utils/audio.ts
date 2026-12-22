@@ -29,6 +29,7 @@ class AcademyAudioEngine {
       this[key]?.gain.setTargetAtTime(v / 100, this.ctx.currentTime, 0.08);
   }
   private enabled = false;
+  private suspendTimer = 0;
 
   public isEnabled(): boolean {
     return this.enabled;
@@ -36,6 +37,11 @@ class AcademyAudioEngine {
 
   public setEnabled(next: boolean): void {
     this.enabled = next;
+    window.clearTimeout(this.suspendTimer);
+    if (!next)
+      this.suspendTimer = window.setTimeout(() => {
+        if (!this.enabled) void this.ctx?.suspend();
+      }, 500);
     if (next) {
       this.ensureContext();
     }
@@ -65,7 +71,54 @@ class AcademyAudioEngine {
         this.effects.connect(this.master);
         for (const k of ['master', 'music', 'effects'] as const)
           this[k]!.gain.value = this.levels[k] / 100;
-        for (const f of [110, 164.81, 220.3, 261.63, 329.63]) {
+        this.master.gain.value = 0;
+        // Original six-beat miniature. Overlapping string envelopes sustain the harmony.
+        const strings = c.createPeriodicWave(
+          new Float32Array(6),
+          new Float32Array([0, 1, 0.38, 0.24, 0.14, 0.065]),
+        );
+        const voice = (
+          note: number,
+          start: number,
+          duration: number,
+          lead = false,
+        ) => {
+          const osc = c.createOscillator(),
+            gain = c.createGain();
+          if (!lead) osc.setPeriodicWave(strings);
+          osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(
+            lead ? 0.068 : 0.034,
+            start + (lead ? 0.035 : 0.85),
+          );
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          osc.connect(gain).connect(this.music!);
+          osc.start(start);
+          osc.stop(start + duration);
+        };
+        const score = [
+          [45, 52, 60, 76, 81, 83, 84],
+          [41, 48, 57, 81, 76, 72, 77],
+          [38, 45, 53, 74, 77, 81, 88],
+          [40, 47, 56, 83, 80, 76, 71],
+        ];
+        let next = c.currentTime + 0.1,
+          bar = 0;
+        const schedule = () => {
+          if (!this.enabled || document.hidden || next > c.currentTime + 0.5)
+            return;
+          next = Math.max(next, c.currentTime);
+          score[bar++ % 4].forEach((n, i) =>
+            i < 3
+              ? voice(n, next, 6)
+              : voice(n, next + [0, 0.96, 1.44, 2.4][i - 3], 2.2, true),
+          );
+          next += 3.84;
+        };
+        schedule();
+        window.setInterval(schedule, 300);
+        for (const f of [110, 164.81]) {
           const o = c.createOscillator(),
             a = c.createGain(),
             lfo = c.createOscillator(),
@@ -87,7 +140,10 @@ class AcademyAudioEngine {
     return this.ctx;
   }
 
+  private lastChime = -1000;
   public playSpellChime(): void {
+    if (performance.now() - this.lastChime < 550) return;
+    this.lastChime = performance.now();
     if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;

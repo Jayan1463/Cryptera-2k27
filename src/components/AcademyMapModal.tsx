@@ -1,3 +1,12 @@
+import { useState } from 'react';
+const places = [
+  ['Main Gate', 'Campus entrance'],
+  ['Auditorium', 'Assembly and presentations'],
+  ['Main Block', 'Main academic building'],
+  ['Library Block', 'Library and reading spaces'],
+  ['IT Block', 'Information technology department'],
+  ['Canteen', 'Food and refreshments'],
+];
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Compass, X } from 'lucide-react';
@@ -18,6 +27,7 @@ export function AcademyMapModal({
   onClose,
   onNavigate,
 }: AcademyMapModalProps) {
+  const [place, choose] = useState(0);
   const compact =
     typeof window !== 'undefined' &&
     window.matchMedia('(pointer:coarse), (prefers-reduced-motion: reduce)')
@@ -67,6 +77,27 @@ export function AcademyMapModal({
               </h2>
             </div>
 
+            <div className="campus">
+              <h3>Campus · Schematic only</h3>
+              <p>
+                Positions are illustrative. Awaiting a verified campus plan.
+              </p>
+              <div>
+                {places.map(([name], i) => (
+                  <button
+                    key={name}
+                    aria-pressed={i === place}
+                    onClick={() => choose(i)}
+                  >
+                    ✧ {name}
+                  </button>
+                ))}
+              </div>
+              <p role="status">{places[place].join(' · ')}</p>
+            </div>
+            <h3 className="text-amber-950 mb-3">
+              Travel between virtual rooms
+            </h3>
             {/* Interactive SVG parchment pathway map */}
             <div className="journey relative aspect-[16/10] w-full overflow-hidden rounded-sm border border-[#8C6A3D]/40 bg-[#EAD9B7]">
               <svg

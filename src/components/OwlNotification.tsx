@@ -24,7 +24,7 @@ export function OwlNotification({ notice, onDismiss }: OwlNotificationProps) {
           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
           exit={{ opacity: 0, x: 40, scale: 0.96 }}
           transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed right-4 top-20 z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-sm border border-[#B89558] parchment-surface p-4"
+          className="fixed right-4 top-20 z-[60] pointer-events-none w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-sm border border-[#B89558] parchment-surface p-4"
         >
           <div className="flex items-start gap-3">
             <div
@@ -46,7 +46,7 @@ export function OwlNotification({ notice, onDismiss }: OwlNotificationProps) {
               type="button"
               onClick={onDismiss}
               aria-label="Dismiss notification"
-              className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-sm text-[#5C4326] hover:bg-[#DEC89F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E24] cursor-pointer"
+              className="pointer-events-auto absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-sm text-[#5C4326] hover:bg-[#DEC89F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E24] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>

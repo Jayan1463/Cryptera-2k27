@@ -10,10 +10,12 @@ import {
 } from '../data/symposiumData';
 
 interface OwlTowerSectionProps {
+  portrait: (index: number) => void;
   onLetterOpen: (subject: string) => void;
 }
 
 function MovingPortrait({
+  open,
   name,
   role,
   department,
@@ -21,6 +23,7 @@ function MovingPortrait({
   initials,
   accent,
 }: {
+  open: () => void;
   name: string;
   role: string;
   department: string;
@@ -29,7 +32,7 @@ function MovingPortrait({
   accent: string;
 }) {
   const [shift, setShift] = useState({ x: 0, y: 0 });
-  const handleMove = (e: MouseEvent<HTMLDivElement>) => {
+  const handleMove = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setShift({
       x: ((e.clientX - r.left) / r.width - 0.5) * 10,
@@ -38,7 +41,9 @@ function MovingPortrait({
   };
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={open}
       onMouseMove={handleMove}
       onMouseLeave={() => setShift({ x: 0, y: 0 })}
       className="flex items-start gap-4 rounded-sm border border-[#D4A853]/28 bg-[#131620]/90 p-5 transition-colors hover:border-[#D4A853]/55"
@@ -65,11 +70,14 @@ function MovingPortrait({
           &ldquo;{quote}&rdquo;
         </p>
       </div>
-    </div>
+    </button>
   );
 }
 
-export function OwlTowerSection({ onLetterOpen }: OwlTowerSectionProps) {
+export function OwlTowerSection({
+  onLetterOpen,
+  portrait,
+}: OwlTowerSectionProps) {
   const [openLetter, setOpenLetter] = useState<AnnouncementLetter | null>(null);
 
   const letterRef = useDialogFocus(!!openLetter, () => setOpenLetter(null));
@@ -131,8 +139,9 @@ export function OwlTowerSection({ onLetterOpen }: OwlTowerSectionProps) {
 
         {/* Moving Faculty & Organizer Portraits */}
         <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {FACULTY_PORTRAITS.map((person) => (
+          {FACULTY_PORTRAITS.map((person, j) => (
             <MovingPortrait
+              open={() => portrait(j)}
               key={person.id}
               name={person.name}
               role={person.role}
@@ -191,7 +200,7 @@ export function OwlTowerSection({ onLetterOpen }: OwlTowerSectionProps) {
                 type="button"
                 onClick={() => setOpenLetter(null)}
                 aria-label="Close letter"
-                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-sm border border-[#7C5A30]/35 text-[#3B2816] hover:bg-[#E4CFA8] cursor-pointer"
+                className="sticky float-right top-0 bg-amber-100 flex h-11 w-11 items-center justify-center rounded-sm border border-[#7C5A30]/35 text-[#3B2816] hover:bg-[#E4CFA8] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

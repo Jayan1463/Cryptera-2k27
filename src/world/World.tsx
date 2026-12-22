@@ -1,8 +1,11 @@
+import { goldenDust } from './flight';
+import { Countdown } from '../components/AcademyExtras';
 import { createGoldenOrbRig } from '../wizard/wizardRigBuilder';
 import { Canvas, useThree, useLoader, useFrame } from '@react-three/fiber';
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   Suspense,
@@ -12,11 +15,12 @@ import {
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { gsap } from 'gsap';
+import { TourMotion, floorAt } from './tourMotion';
 import { mentor } from './guide';
 import { castle, models, names, items, accents, labels } from './rooms';
 import { pitch, rise } from './stone';
 import {
+  FACULTY_PORTRAITS,
   SECTION_ORDER,
   type SectionId,
   type SymposiumEvent,
@@ -42,6 +46,9 @@ type Props = {
   read: () => void;
   open: (e: SymposiumEvent) => void;
   quality: string;
+  adapt?: (quality: string) => void;
+  register: (event?: SymposiumEvent) => void;
+  portrait: (index: number) => void;
   guide: string;
   still: boolean;
   map: () => void;
@@ -59,6 +66,7 @@ type SceneProps = Props & {
   say: (s: string) => void;
   hint: (s: string) => void;
   travel: (s: boolean) => void;
+  command: { name: string } | null;
   selected: number;
   select: (j: number) => void;
   skip: number;
@@ -70,7 +78,7 @@ const textures = [
   'floor-nor_gl',
 ].map((n) => '/world/' + n + '.webp');
 function Chamber(p: SceneProps) {
-  const { gl, camera, scene, size } = useThree();
+  const { gl, camera, scene, size, invalidate } = useThree();
   const maps = useLoader(T.TextureLoader, textures);
   const files = useLoader(
     GLTFLoader,
@@ -84,13 +92,15 @@ function Chamber(p: SceneProps) {
     const kit = castle(maps, assets);
     const root = new T.Group();
     const rooms = names.map((_, i) => kit.build(i));
-    rooms.forEach((room) => root.add(room.space));
+
     const mage = mentor(assets.wizard);
     const orb = createGoldenOrbRig();
     orb.root.scale.setScalar(0.49);
     orb.root.userData.action = 'orb';
     root.add(orb.root);
     root.add(mage.root);
+    const wake = goldenDust(mage.root);
+    root.add(wake.sparks);
     const feet = new T.Group();
     kit.shadow(feet, 0, 0, 0, 1.8);
     root.add(feet);
@@ -116,25 +126,21 @@ function Chamber(p: SceneProps) {
     const key = new T.HemisphereLight('#d9e0ff', '#a57861', 0.98);
     root.add(key);
     const ray = new T.Raycaster();
-    const motion = {
-      time: 0,
-      z: 12,
-      x: 0,
+    const motion = Object.assign(new TourMotion(), {
+      shimmer: 0,
+      inverse: new T.Quaternion(),
       forward: 0,
       side: 0,
       look: 0,
       pitch: 0,
       playerX: 0,
       playerY: 0,
-      gesture: 'wave',
-      since: 0,
-      travel: false,
       hover: -1,
       caught: -100,
       light: true,
-      arrival: 0,
-    };
+    });
     return {
+      wake,
       rooms,
       root,
       orb,
@@ -163,9 +169,10 @@ function Chamber(p: SceneProps) {
   } = stage;
   const latest = useRef(p);
   latest.current = p;
+  const viewDirection = useMemo(() => new T.Vector3(), []);
   const keys = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
-  const prev = useRef(-1);
+
   useEffect(() => {
     scene.background = new T.Color('#101b38');
     scene.fog = new T.FogExp2('#24365a', 0.041);
@@ -174,6 +181,7 @@ function Chamber(p: SceneProps) {
     p.ready();
     return () => {
       gl.domElement.removeEventListener('webglcontextlost', report);
+      stage.wake.dispose();
       mage.dispose();
       moon.shadow.dispose();
       const shared = new Set<T.Material | T.BufferGeometry | T.Texture>();
@@ -186,6 +194,7 @@ function Chamber(p: SceneProps) {
         }),
       );
       const dispose = new Set<T.Material | T.BufferGeometry | T.Texture>();
+      for (const room of rooms) if (!room.space.parent) root.add(room.space);
       root.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.Sprite) {
           if (!shared.has(o.material)) {
@@ -201,45 +210,33 @@ function Chamber(p: SceneProps) {
       dispose.forEach((o) => o.dispose());
     };
   }, [stage]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     keys.current.clear();
-    m.side = m.forward = 0;
-    const first = prev.current < 0,
-      delta = Math.abs(prev.current - p.index);
-    const dest = (p.index ? 5.2 : 8.45) - pitch * p.index;
+    m.side = 0;
     m.hover = -1;
-    m.travel = true;
-    p.travel(true);
+    m.shimmer = p.still && m.room >= 0 && m.room !== p.index ? 0.32 : 0;
+    m.go(p.index, mage.root, p.still);
+    p.travel(!p.still);
     p.say('');
     p.hint('');
-    if (first) m.z = dest + 2.75;
-    const snap = p.paused || p.still || (!first && prev.current === p.index);
-    prev.current = p.index;
-    const tween = gsap.to(m, {
-      z: dest,
-      duration: snap ? 0 : first ? 1.36 : 1.72 + Math.min(2, delta * 0.31),
-      ease: first ? 'power3.out' : 'power2.inOut',
-      onComplete: () => {
-        m.travel = false;
-        p.travel(false);
-        m.since = m.arrival = m.time;
-        m.gesture = p.index ? 'walk' : 'wave';
-      },
-    });
-    return () => {
-      tween.kill();
-    };
   }, [p.index, p.still, p.skip, stage]);
+  useEffect(() => {
+    if (p.command && !p.still) m.interact(p.command.name);
+  }, [p.command]);
   useEffect(() => {
     if (p.paused || p.roaming || p.guide === 'Off' || !items(p.index).length)
       return;
     const e = items(p.index)[p.selected];
     if (!e || visited.current.has(e.id)) return;
     const t = setTimeout(() => {
-      if (m.travel || document.querySelector('dialog[open]') || document.hidden)
+      if (
+        m.travel ||
+        m.state !== 'IDLE' ||
+        document.querySelector('dialog[open]') ||
+        document.hidden
+      )
         return;
-      m.gesture = 'point';
-      m.since = m.time;
+      if (!p.still) m.interact('point');
       visited.current.add(e.id);
       p.say(e.title + ' · ' + e.mascotTip);
     }, 3100);
@@ -258,6 +255,22 @@ function Chamber(p: SceneProps) {
       );
       ray.setFromCamera(pt, camera);
       const r = rooms[latest.current.index];
+      if (m.travel) {
+        if (stage.wake.sparks.visible) {
+          // Use the centre of the stream as its hit area. The GPU moves
+          // individual grains, so raycasting the static buffer is inaccurate.
+          viewDirection.copy(mage.root.position);
+          viewDirection.y += mage.root.scale.x;
+          if (ray.ray.distanceToPoint(viewDirection) < 0.8)
+            return { action: 'mage' };
+        }
+        return mage.root.visible &&
+          ray
+            .intersectObject(mage.root)
+            .some((hit) => !(hit.object instanceof T.Sprite))
+          ? { action: 'mage' }
+          : null;
+      }
       const hits = ray.intersectObjects([
         ...(orb.root.visible ? [orb.root] : []),
         r.props,
@@ -288,7 +301,11 @@ function Chamber(p: SceneProps) {
         const dx = e.clientX - down[0],
           dy = e.clientY - down[1];
         if (Math.hypot(dx, dy) > 6) drag = true;
-        if (drag) {
+        if (
+          drag &&
+          !m.travel &&
+          !(e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx))
+        ) {
           m.look = T.MathUtils.clamp(down[2] - (dx / innerWidth) * 2, -1, 1);
           m.pitch = T.MathUtils.clamp(
             down[3] + (dy / innerHeight) * 0.72,
@@ -331,12 +348,19 @@ function Chamber(p: SceneProps) {
         Math.abs(dy) > 80 &&
         Math.abs(dy) > Math.abs(e.clientX - down[0])
       ) {
+        m.look = down[2];
         m.pitch = down[3];
         p.go(SECTION_ORDER[T.MathUtils.clamp(p.index - Math.sign(dy), 0, 6)]);
+        down = null;
+        return;
       }
       down = null;
-      if (drag || m.travel) return;
+      if (drag || p.paused) return;
       const hit = pick(e);
+      if (m.travel) {
+        if (hit?.action === 'mage') p.chat();
+        return;
+      }
       if (!hit) {
         const point = ray.ray.intersectPlane(
           new T.Plane(new T.Vector3(0, 1, 0), -p.index * rise - 0.8),
@@ -376,68 +400,33 @@ function Chamber(p: SceneProps) {
       if (hit.action === 'shelf') p.read();
       if (hit.action === 'item') {
         const target = rooms[p.index].icons[hit.j];
-        if (!p.still && target) {
-          const axis = target.scale;
-          gsap.killTweensOf(axis);
-          gsap.fromTo(
-            axis,
-            { x: 1, y: 1, z: 1 },
-            {
-              x: 1.18,
-              y: 1.18,
-              z: 1.18,
-              duration: 0.24,
-              repeat: 1,
-              yoyo: true,
-              ease: 'power2.out',
-            },
-          );
-        }
+        if (!p.still && target) target.userData.pulse = m.time;
         const ev = items(p.index)[hit.j];
         if (ev) {
           if (p.still || p.index !== 1) p.open(ev);
           else {
             clearTimeout(pending);
-            const cover = target.getObjectByName('hinged-cover')!;
-            gsap.killTweensOf(cover.rotation);
-            gsap.fromTo(
-              cover.rotation,
-              { y: 0 },
-              {
-                y: -2.68,
-                duration: 0.48,
-                ease: 'power2.inOut',
-                repeat: 1,
-                repeatDelay: 0.25,
-                yoyo: true,
-              },
-            );
+            target.userData.cover = target.getObjectByName('hinged-cover');
             pending = window.setTimeout(() => {
-              if (latest.current.index === 1 && !latest.current.paused)
+              if (
+                !m.travel &&
+                latest.current.index === 1 &&
+                !latest.current.paused
+              )
                 p.open(ev);
             }, 430);
           }
-        } else p.read();
+        } else if (p.index === 5) p.portrait(hit.j);
+        else p.read();
       }
       if (hit.action === 'mage') {
         p.chat();
-        m.since = m.time;
-        m.gesture = 'talk';
-        const event = items(p.index)[p.selected];
-        p.say(
-          event?.mascotTip ||
-            [
-              'Welcome to CRYPTERA. Scroll through the doors or drag to look around.',
-              '',
-              '',
-              '',
-              'Try the Sorting Oracle for a recommendation.',
-              'Select a frame to read the academy dispatches.',
-              'Check intake status before completing your parchment.',
-            ][p.index],
-        );
       }
     }
+    const cancel = () => {
+      down = null;
+      drag = false;
+    };
     const downKey = (e: KeyboardEvent) => {
       if (
         latest.current.paused ||
@@ -455,6 +444,7 @@ function Chamber(p: SceneProps) {
     window.addEventListener('keydown', downKey);
     window.addEventListener('keyup', upKey);
     window.addEventListener('blur', clear);
+    el.addEventListener('pointercancel', cancel);
     el.addEventListener('pointerdown', press);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', lift);
@@ -463,6 +453,7 @@ function Chamber(p: SceneProps) {
       window.removeEventListener('keydown', downKey);
       window.removeEventListener('keyup', upKey);
       window.removeEventListener('blur', clear);
+      el.removeEventListener('pointercancel', cancel);
       el.removeEventListener('pointerdown', press);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', lift);
@@ -477,18 +468,57 @@ function Chamber(p: SceneProps) {
       keys.current.clear();
     }
   }, [p.roaming]);
+  const budget = useRef({ seconds: 0, frames: 0, fast: 0 });
+  useEffect(() => {
+    const sampling = p.quality === 'Low' ? 1 : p.quality === 'Medium' ? 2 : 4;
+    for (const map of maps)
+      if (map.anisotropy !== sampling) {
+        map.anisotropy = sampling;
+        map.needsUpdate = true;
+      }
+    const resolution = p.quality === 'Ultra' ? 1024 : 512;
+    moon.shadow.map?.dispose();
+    moon.shadow.map = null;
+    moon.shadow.mapSize.set(resolution, resolution);
+    moon.shadow.autoUpdate = false;
+    moon.shadow.needsUpdate = true;
+    sconces.forEach(
+      (light, i) => (light.visible = p.quality !== 'Low' || i >= 2),
+    );
+    budget.current = { seconds: 0, frames: 0, fast: 0 };
+  }, [p.quality, stage]);
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.12);
-    if (!p.still) m.time += dt;
+    if (p.paused || document.hidden || m.room < 0) return;
+
+    if (p.adapt && !p.still && delta < 0.5) {
+      const sample = budget.current;
+      sample.seconds += delta;
+      sample.frames++;
+      if (sample.seconds >= 3) {
+        const fps = sample.frames / sample.seconds;
+        sample.fast = fps > 56 ? sample.fast + 1 : 0;
+        if (fps < 36 && p.quality !== 'Low')
+          p.adapt(p.quality === 'High' ? 'Medium' : 'Low');
+        else if (sample.fast >= 3 && p.quality === 'Low') p.adapt('Medium');
+        sample.seconds = sample.frames = 0;
+      }
+    }
+    if (
+      m.travel ||
+      p.roaming ||
+      Math.floor(m.time * 15) !== Math.floor((m.time + delta) * 15)
+    )
+      moon.shadow.needsUpdate = true;
+    const dt = Math.min(delta, 1 / 20);
+    const aspect = size.width / size.height,
+      narrow = aspect < 0.95;
+    if (m.tick(dt, mage.root, aspect, p.still)) p.travel(false);
     const t = m.time,
-      narrow = size.width / size.height < 0.95;
+      lift = m.lift;
     const bay = T.MathUtils.clamp(Math.floor((12 - m.z) / pitch), 0, 6),
       z0 = -pitch * bay,
       local = m.z - z0;
-    const landing = T.MathUtils.smoothstep(-local, 6.3, 11.2);
-    const base = rise * (bay + landing),
-      dist = Math.abs(m.z - ((p.index ? 5.2 : 8.45) - p.index * pitch));
-    const stopped = 1 - T.MathUtils.smoothstep(dist, 0, 6);
+    const base = floorAt(m.z - 1.65);
     const x = p.still ? 0 : m.playerX,
       y = p.still ? 0 : m.playerY;
     const damp = (a: number, b: number) =>
@@ -497,7 +527,7 @@ function Chamber(p: SceneProps) {
     const stride = dt * 3.2,
       forward = +k.has('KeyW') - +k.has('KeyS'),
       strafe = +k.has('KeyD') - +k.has('KeyA');
-    if (p.roaming && !m.travel && !p.paused) {
+    if (p.roaming && !m.travel) {
       const a = camera.rotation.y;
       m.forward = T.MathUtils.clamp(
         m.forward + stride * (Math.cos(a) * forward + Math.sin(a) * strafe),
@@ -519,48 +549,51 @@ function Chamber(p: SceneProps) {
       zoom.fov = fov;
       zoom.updateProjectionMatrix();
     }
-    const away = p.roaming
-      ? 0
-      : narrow
-        ? p.index
-          ? -0.097
-          : -0.065
-        : p.index
-          ? 0.11
-          : 0.225;
+    const rest = 1 - lift;
+    const home = m.home;
+    const yaw = narrow ? -0.055 : 0.085 + 0.11 * home;
+    const tilt = narrow ? -0.405 + 0.075 * home : -0.073 + 0.126 * home;
     camera.position.set(
-      damp(
-        camera.position.x,
-        stopped * (-0.35 + x * 0.35 + m.side) +
-          0.28 * Math.sin(local * 0.33) * (1 - stopped),
-      ),
-      base + 1.64 + stopped * (p.index ? 0.35 : 0),
+      damp(camera.position.x, -0.35 + rest * (x * 0.16 + m.side)),
+      base + 1.65 + 0.19 * lift,
       m.z - m.forward,
     );
     camera.rotation.order = 'YXZ';
     camera.rotation.y = damp(
       camera.rotation.y,
-      stopped * (away - m.look - x * 0.105),
+      rest * ((p.roaming ? 0 : yaw) - m.look - x * 0.045),
     );
     camera.rotation.x = damp(
       camera.rotation.x,
-      stopped *
-        ((narrow ? (p.index ? -0.29 : -0.028) : p.index ? -0.105 : 0.073) +
-          m.pitch -
-          y * 0.083),
+      rest * (tilt + m.pitch - y * 0.04) + lift * 0.07,
     );
     rooms.forEach((r, i) => {
-      r.space.visible = i === bay || (i === bay + 1 && local < -3);
-      if (!r.space.visible) return;
+      // Hidden descendants otherwise still receive matrix updates every frame.
+      if (i !== bay && !(i === bay + 1 && local < -3)) {
+        if (r.space.parent) root.remove(r.space);
+        return;
+      }
+      if (!r.space.parent) root.add(r.space);
       const offset = m.z + i * pitch;
-      const open = T.MathUtils.smoothstep(-offset, 4.7, 10.7);
+      const open = T.MathUtils.smoothstep(-offset, 0.75, 5.35);
       r.doors.forEach((d, j) => (d.rotation.y = (j ? -1 : 1) * open * 1.56));
-      r.props.visible = offset > -2;
+      r.props.visible = offset > -2 && lift < 0.96;
+
       r.props.scale.setScalar(narrow ? 0.72 : 1);
-      r.props.position.x = narrow ? -0.36 : 0;
-      r.props.position.y = -4 * T.MathUtils.smoothstep(5.2 - offset, 0.1, 4);
+      r.props.position.x = narrow
+        ? i === 4 || i === 6
+          ? -0.73
+          : -0.09
+        : i === 4 || i === 6
+          ? -0.55
+          : 0;
+      r.props.position.y =
+        -5 * Math.max(lift, T.MathUtils.smoothstep(5.2 - offset, 0.1, 4));
       r.flames.forEach((o, j) => {
-        o.visible = p.quality !== 'Low' || j % 2 === 0;
+        o.visible =
+          (p.quality !== 'Low' || j % 2 === 0) &&
+          (p.roaming || o.position.z < offset + 0.8);
+        if (!o.visible) return;
         o.userData.home ??= o.position.x;
         if (!p.still) {
           const h = Math.min(dt, 0.05);
@@ -570,17 +603,33 @@ function Chamber(p: SceneProps) {
             Math.exp(-2 * h);
           o.position.x += o.userData.velocity * h;
           o.rotation.z = -o.userData.velocity * 0.27;
-          o.position.y += Math.sin(t + j) * dt * 0.065;
+          o.userData.baseY ??= o.position.y;
+          o.position.y = o.userData.baseY - 0.065 * Math.cos(t + j);
         }
         o.children[1].visible = o.children[2].visible = m.light;
       });
       r.torches.forEach((o) => (o.children[1].visible = m.light));
+      if (!r.props.visible) return;
       r.icons.forEach((o, j) => {
+        const pulse = t - o.userData.pulse;
+        if (pulse >= 0) {
+          o.scale.setScalar(
+            1 + 0.18 * Math.sin(Math.PI * Math.min(1, pulse / 0.48)),
+          );
+          if (o.userData.cover)
+            o.userData.cover.rotation.y =
+              -2.68 *
+              T.MathUtils.smoothstep(Math.min(pulse, 1.21 - pulse), 0, 0.48);
+          if (pulse >= 1.21) {
+            delete o.userData.pulse;
+            delete o.userData.cover;
+          }
+        }
         if (i !== 2) {
           o.userData.start ??= o.position.y;
           o.position.y =
             o.userData.start +
-            (narrow ? 1.18 : 0) +
+            (narrow ? 0.65 : 0) +
             Math.sin(t * 1.6 + j) * 0.075;
         }
         o.rotation.y =
@@ -602,14 +651,14 @@ function Chamber(p: SceneProps) {
       l.position.set(
         (i % 2 ? 1 : -1) * 3.36,
         y0 + 2.05,
-        z0 + [-6.5, 1.8, 6.1][i >> 1],
+        z0 + (i < 2 ? -6.5 : i < 4 ? 1.8 : 6.1),
       );
       l.intensity = m.light ? 29 + Math.sin(t * 5 + i) * 1.9 : 0;
     });
     rim.color.set(accents[bay]);
     rim.position.set(0, y0 + 5, z0 - 8);
     rim.intensity = 95;
-    fill.position.set(1, base + 2.55, m.z - 1.35);
+    fill.position.set(0.85, base + 2.5, m.z - 1.55);
     orb.root.visible =
       !m.travel &&
       t - m.caught > 3.9 &&
@@ -623,63 +672,46 @@ function Chamber(p: SceneProps) {
     orb.rightWing.rotation.z = -orb.leftWing.rotation.z;
     const actor = mage.root;
     actor.visible = p.guide === '3D';
-    feet.visible = actor.visible;
+    if (actor.visible && (p.roaming || m.look || m.pitch)) {
+      viewDirection.copy(actor.position).sub(camera.position);
+      viewDirection.y += actor.scale.y;
+      viewDirection.applyQuaternion(m.inverse.copy(camera.quaternion).invert());
+      const extent = -viewDirection.z * Math.tan((zoom.fov * Math.PI) / 360);
+      actor.visible =
+        Math.abs(viewDirection.x) < extent * aspect + 1 &&
+        Math.abs(viewDirection.y) < extent + 1;
+    }
+    if (m.shimmer > 0) {
+      m.shimmer = Math.max(0, m.shimmer - dt);
+      invalidate();
+    }
+    stage.wake.update(
+      actor.visible,
+      m.dust,
+      t,
+      m.flow,
+      p.quality,
+      gl.domElement.height,
+      narrow,
+      m.shimmer * 2,
+    );
+    actor.visible = actor.visible && m.dust < 0.87;
+    feet.visible = actor.visible && m.dust < 0.7;
     if (actor.visible) {
-      const elapsed = t - m.since,
-        focus = m.gesture === 'point' && elapsed < 6;
-      const side = !narrow && p.selected === 2 ? -1 : 1;
-      const walk =
-        p.index && elapsed < 1.35 && m.gesture === 'walk' && !p.still;
-      const aspect = size.width / size.height;
-      const X = p.index
-        ? (narrow ? 0.78 : Math.min(2.04, aspect * 1.07)) *
-          (focus ? side * 0.98 : 1)
-        : narrow
-          ? 0.53
-          : Math.max(0.05, Math.min(1.26, aspect * 1.45 - 1.32));
-      const distance = p.index ? (narrow ? 4.6 : 3.85) : narrow ? 4.6 : 5.65;
-      const fly = 1 - stopped;
-      const arrival = p.still ? 2 : t - m.arrival;
-      const landingDip = arrival < 0.5 ? -0.14 * Math.sin(arrival * 6.28) : 0;
-      const settling = fly < 0.02 ? landingDip : 0;
-      const approach = focus
-        ? Math.sin(Math.min(1, elapsed / 1.1) * Math.PI) * 0.48
-        : 0;
-      actor.position.set(
-        damp(actor.position.x, X * stopped + 0.46 * fly),
-        base +
-          settling +
-          approach +
-          fly * (0.73 + Math.sin(t * 3) * 0.18) +
-          (narrow ? stopped * (p.index ? 0.86 : 1.14) : 0),
-        m.z - distance - (walk ? 1.35 - elapsed : 0) + m.forward * 0.84,
+      feet.scale.setScalar(
+        actor.scale.x * (1 - T.MathUtils.smoothstep(m.dust, 0, 0.7)),
       );
-      actor.rotation.x = -fly * 0.55;
-      actor.scale.setScalar(
-        narrow && p.index ? 0.52 : narrow ? 0.78 : p.index ? 0.87 : 1,
-      );
-      feet.visible = !narrow && fly < 0.2;
-      actor.rotation.y = damp(
-        actor.rotation.y,
-        fly > 0.1 ? -Math.PI * 0.84 : focus ? -side * 0.64 : -0.32,
-      );
-      actor.rotation.z = fly * -0.21;
-      feet.position.set(actor.position.x, base, actor.position.z);
+      feet.position.copy(actor.position);
+
       mage.update(
         p.still ? 0 : dt,
         t,
-        fly > 0.25 || approach > 0.06
-          ? 'fly'
-          : fly > 0.01
-            ? 'land'
-            : focus
-              ? 'point'
-              : walk
-                ? 'walk'
-                : elapsed < 3.2 && ['wave', 'talk'].includes(m.gesture)
-                  ? m.gesture
-                  : 'idle',
+        m.pose,
         x,
+        m.elapsed,
+        p.quality,
+        rooms[p.index].icons[p.selected],
+        m.compression,
       );
     }
   });
@@ -702,6 +734,31 @@ class Recovery extends Component<
   }
 }
 export default function World(p: Props) {
+  const menu = useRef<HTMLDialogElement>(null);
+  const [actions, expand] = useState(false);
+  const [command, perform] = useState<{ name: string } | null>(null);
+  const [covered, cover] = useState(document.hidden);
+  useEffect(() => {
+    const check = () =>
+      cover(document.hidden || !!document.querySelector('dialog[open]'));
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
+    document.addEventListener('visibilitychange', check);
+    check();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  function interact() {
+    p.chat();
+    expand(false);
+    menu.current?.showModal();
+  }
   const [roaming, roam] = useState(false);
   const [ready, setReady] = useState(false),
     [travel, setTravel] = useState(false),
@@ -715,7 +772,7 @@ export default function World(p: Props) {
     if (!gl) p.fail();
     else gl.getExtension('WEBGL_lose_context')?.loseContext();
   }, []);
-  const last = useRef(-2000);
+  const last = useRef({ at: -2000, dir: 0, sum: 0, when: 0 });
   const i = p.index,
     entries = items(i);
   const step = (n: number) =>
@@ -735,30 +792,45 @@ export default function World(p: Props) {
   useEffect(() => {
     function wheel(e: WheelEvent) {
       if (
-        (travel && i !== 0) ||
         p.paused ||
         document.querySelector('dialog[open],[role=dialog]') ||
         e.ctrlKey ||
-        Math.abs(e.deltaY) < 5
+        !e.deltaY
       )
         return;
-      if (performance.now() - last.current < 1150) return;
-      last.current = performance.now();
-      step(Math.sign(e.deltaY));
+      const now = performance.now(),
+        input = last.current,
+        dir = Math.sign(e.deltaY);
+      const reverse = dir !== input.dir;
+      if (now - input.at < (reverse ? 260 : 1050) || (travel && !reverse))
+        return;
+      if (now - input.when > 175 || input.sum * dir < 0) input.sum = 0;
+      input.when = now;
+      input.sum += e.deltaY * (e.deltaMode ? 40 : 1);
+      if (Math.abs(input.sum) < (travel ? 92 : 52)) return;
+      input.sum = 0;
+      if (i + dir < 0 || i + dir >= names.length) return;
+      input.dir = dir;
+      input.at = now;
+      step(dir);
     }
     function key(e: KeyboardEvent) {
-      if (p.paused || document.querySelector('dialog[open],[role=dialog]'))
+      if (
+        e.repeat ||
+        p.paused ||
+        document.querySelector('dialog[open],[role=dialog]')
+      )
         return;
       if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) step(1);
       if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) step(-1);
     }
-    window.addEventListener('wheel', wheel);
+    window.addEventListener('wheel', wheel, { passive: true });
     window.addEventListener('keydown', key);
     return () => {
       window.removeEventListener('wheel', wheel);
       window.removeEventListener('keydown', key);
     };
-  });
+  }, [travel, i, p.paused, p.go]);
   return (
     <div
       className={'journey3d' + (roaming ? ' roaming' : '')}
@@ -768,23 +840,25 @@ export default function World(p: Props) {
     >
       <Recovery fail={p.fail}>
         <Canvas
-          frameloop={p.paused && !travel ? 'demand' : 'always'}
+          frameloop={
+            covered || p.paused || (p.still && !roaming) ? 'demand' : 'always'
+          }
           shadows={
-            p.quality === 'Low' || (p.quality === 'Medium' && innerWidth < 800)
-              ? false
-              : 'percentage'
+            p.quality === 'Low' || p.quality === 'Medium' ? false : 'percentage'
           }
           dpr={
             p.quality === 'Low'
-              ? 0.76
-              : p.quality === 'Ultra'
-                ? Math.min(devicePixelRatio, 1.65)
-                : 1
+              ? 0.68
+              : p.quality === 'Medium'
+                ? 0.9
+                : p.quality === 'Ultra'
+                  ? Math.min(devicePixelRatio, 1.65)
+                  : 1
           }
           camera={{ near: 0.045, far: 52, position: [0, 1.65, 10] }}
           gl={{
             antialias: true,
-            powerPreference: 'high-performance',
+            powerPreference: 'default',
             toneMapping: T.ACESFilmicToneMapping,
             toneMappingExposure: 1.35,
           }}
@@ -792,6 +866,9 @@ export default function World(p: Props) {
           <Suspense fallback={null}>
             <Chamber
               {...p}
+              paused={p.paused || covered}
+              command={command}
+              chat={interact}
               roaming={roaming}
               roam={roam}
               ready={() => setReady(true)}
@@ -805,7 +882,63 @@ export default function World(p: Props) {
           </Suspense>
         </Canvas>
       </Recovery>
-      <div className="veil" />
+      <dialog
+        className="atlas wizard-menu"
+        ref={menu}
+        aria-label="Wizard"
+        onClick={(e) => {
+          if (e.target === menu.current) menu.current.close();
+        }}
+      >
+        <div>
+          <button
+            className="float-right"
+            aria-label="Close"
+            onClick={() => menu.current?.close()}
+          >
+            <X />
+          </button>
+          <h2>The academy guide</h2>
+          <p>{entries[selected]?.mascotTip || 'What would you like to see?'}</p>
+          <button
+            className="row"
+            aria-expanded={actions}
+            onClick={() => expand(!actions)}
+          >
+            Interact with Wizard <span aria-hidden="true">✧</span>
+          </button>
+          {actions &&
+            Object.entries({
+              dance: 'Dance',
+              laugh: 'Laugh',
+              wave: 'Wave',
+              cast: 'Cast a Spell',
+            }).map(([name, label]) => (
+              <button
+                className="row"
+                key={name}
+                onClick={() => {
+                  menu.current?.close();
+                  perform({ name });
+                  say(p.still ? label + ' · Motion reduced' : '');
+                  if (name === 'cast') academyAudio.playSpellChime();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          <button
+            className="row"
+            onClick={() => {
+              menu.current?.close();
+              p.register(entries[selected]);
+            }}
+          >
+            Register Now
+          </button>
+        </div>
+      </dialog>
+      <div className={travel ? 'veil transit' : 'veil'} />
       <button
         className="roam"
         aria-pressed={roaming}
@@ -824,7 +957,8 @@ export default function World(p: Props) {
       )}
       <div
         hidden={roaming}
-        className={'inscription ' + (travel && i ? 'moving' : '')}
+        inert={travel}
+        className={'inscription ' + (travel ? 'moving' : '')}
       >
         <div className="rubric">
           <span />
@@ -843,7 +977,12 @@ export default function World(p: Props) {
               ][i]
             : 'National Level Technical Symposium'}
         </div>
-        <h1 className={i ? 'room-title' : ''}>{i ? names[i] : 'Cryptera'}</h1>
+        <h1
+          aria-label={i ? undefined : 'CRYPTERA 2K27'}
+          className={i ? 'room-title' : ''}
+        >
+          {i ? names[i] : 'Cryptera'}
+        </h1>
         {!i && (
           <>
             <div className="edition">2K27</div>
@@ -859,11 +998,21 @@ export default function World(p: Props) {
             {entries.map((e, j) => (
               <button
                 key={e.id}
+                data-guided={j === selected && !!text}
                 onFocus={() => select(j)}
                 onPointerEnter={() => select(j)}
                 onClick={() => p.open(e)}
               >
                 {e.title}
+              </button>
+            ))}
+          </div>
+        )}
+        {i === 5 && (
+          <div className="tomes">
+            {FACULTY_PORTRAITS.map((person, j) => (
+              <button key={person.id} onClick={() => p.portrait(j)}>
+                {person.name}
               </button>
             ))}
           </div>
@@ -879,6 +1028,7 @@ export default function World(p: Props) {
           )}
         </div>
       </div>
+      {!i && !roaming && !travel && <Countdown />}
       <div className="stops">
         {names.map((name, j) => (
           <button
@@ -925,6 +1075,11 @@ export default function World(p: Props) {
               : hint || (i === 6 ? 'Open registration' : 'Scroll to travel')}
         </button>
         <div>
+          {p.guide === '3D' && (
+            <button aria-label="Wizard menu" onClick={interact}>
+              ✧
+            </button>
+          )}
           <button aria-label="Academy map" onClick={p.map}>
             <Map />
           </button>

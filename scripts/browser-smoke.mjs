@@ -53,10 +53,12 @@ try {
   await btn('Menu').click();
   await btn('Schedule').click();
   await page.getByRole('searchbox').fill('WebGL');
-  await page.locator('dialog .row').first().click();
+  await page.locator('dialog[open] .row').first().click();
   await page.locator('#grimoire-dialog-title').waitFor();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
+  if (await page.locator('dialog[open]').count())
+    await page.keyboard.press('Escape');
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
@@ -96,6 +98,8 @@ try {
     await btn('Submit registration').click();
     const r = await response;
     assert.equal(r.status(), 201);
+    await page.getByText('Registration recorded', { exact: true }).waitFor();
+    await btn('Register').click();
     await page.getByText('Download receipt').waitFor();
     assert.equal(
       (
