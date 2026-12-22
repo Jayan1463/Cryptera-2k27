@@ -1,0 +1,6 @@
+{
+  "name": "CRYPTERA 2027",
+  "description": "An interactive wizarding-world technical symposium experience featuring an intelligent 3D apprentice wizard guide, enchanted event grimoires, interactive academy chambers, and parchment pass registration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

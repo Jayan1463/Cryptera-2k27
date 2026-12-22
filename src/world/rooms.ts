@@ -1,0 +1,557 @@
+import { fittings } from './fittings';
+import * as T from 'three';
+import { paint, standard, structure, glass, halo, rise, pitch } from './stone';
+import { FACULTY_PORTRAITS, SYMPOSIUM_EVENTS } from '../data/symposiumData';
+
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+export const names = [
+  'Great Hall',
+  'Enchanted Library',
+  'Duelling Arena',
+  'Potions Laboratory',
+  'Oracle Chamber',
+  'Portrait Gallery',
+  'Owl Post',
+];
+export const labels = [
+  'Explore events',
+  'Browse all books',
+  'Enter the arena',
+  'Explore workshops',
+  'Consult the oracle',
+  'Read the dispatches',
+  'Registration',
+];
+export const colors = [
+  '#651123',
+  '#12574c',
+  '#9f2527',
+  '#125956',
+  '#4a2876',
+  '#7c431e',
+  '#373276',
+];
+export const accents = [
+  '#83bdff',
+  '#73ffde',
+  '#ff9567',
+  '#72e8ff',
+  '#c08bff',
+  '#ffcf8a',
+  '#96baff',
+];
+export const items = (i: number) =>
+  SYMPOSIUM_EVENTS.filter(
+    (e) =>
+      e.category === (['', 'technical', 'competition', 'workshop'][i] || ''),
+  );
+export const models = [
+  'door',
+  'candle',
+  'statue',
+  'wizard',
+  'books',
+  'shelf',
+  'desk',
+  'chess',
+];
+export type Assets = Record<string, GLTF>;
+const brass = new T.MeshStandardMaterial({
+  color: 0xe7a94e,
+  roughness: 0.36,
+  metalness: 0.54,
+});
+const dark = new T.MeshStandardMaterial({ color: 0x281612, roughness: 0.5 });
+function place<P extends T.Object3D>(
+  parent: T.Object3D,
+  node: P,
+  x = 0,
+  y = 0,
+  z = 0,
+  scale = 1,
+) {
+  node.position.set(x, y, z);
+  node.scale.multiplyScalar(scale);
+  parent.add(node);
+  return node;
+}
+function lightmap(map: T.Texture, color: string) {
+  return new T.SpriteMaterial({
+    map,
+    blending: T.AdditiveBlending,
+    color,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+}
+function model(src: T.Object3D) {
+  const o = src.clone();
+  o.traverse((c) => {
+    if (c instanceof T.Mesh) {
+      c.castShadow = true;
+      c.receiveShadow = true;
+    }
+  });
+  return o;
+}
+export function castle(textures: T.Texture[], assets: Assets) {
+  const geometry = structure(),
+    rose = glass(),
+    aura = halo();
+  const [stone, normal, tile, grain] = textures;
+  for (const t of textures) {
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.anisotropy = 4;
+  }
+  stone.colorSpace = tile.colorSpace = T.SRGBColorSpace;
+  const materials: Record<string, T.Material> = {
+    rock: new T.MeshStandardMaterial({
+      map: stone,
+      color: 0xc6c4ca,
+      normalMap: normal,
+      roughness: 0.89,
+      vertexColors: true,
+      side: T.DoubleSide,
+    }),
+    tile: new T.MeshStandardMaterial({
+      map: tile,
+      normalMap: grain,
+      normalScale: new T.Vector2(0.4, 0.4),
+      roughness: 0.34,
+      vertexColors: true,
+    }),
+    gold: brass,
+    glass: new T.MeshBasicMaterial({
+      map: rose,
+      color: new T.Color(1.25, 1.65, 2.6),
+      side: T.DoubleSide,
+    }),
+  };
+  const warm = lightmap(aura, '#ff9b39');
+  const shade = new T.MeshBasicMaterial({
+    map: aura,
+    transparent: true,
+    color: '#050102',
+    opacity: 0.98,
+    depthWrite: false,
+  });
+  const shadow = (
+    p: T.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+  ) => {
+    place(
+      p,
+      new T.Mesh(new T.PlaneGeometry(r, r), shade),
+      x,
+      y + 0.018,
+      z,
+    ).rotation.x = -Math.PI / 2;
+  };
+  function build(i: number) {
+    const space = new T.Group(),
+      wall = new T.Group(),
+      props = new T.Group();
+    space.add(wall, props);
+    space.position.set(0, i * rise, -i * pitch);
+    const tint = new T.Color(accents[i]);
+    const glassMat = materials.glass.clone() as T.MeshBasicMaterial;
+    glassMat.color.copy(tint).multiplyScalar(2.9);
+    const cloth = new T.MeshStandardMaterial({
+      map: standard(colors[i]),
+      side: T.DoubleSide,
+      roughness: 0.85,
+      emissive: colors[i],
+      emissiveIntensity: 0.18,
+    });
+    for (const [key, g] of Object.entries(geometry)) {
+      const m = place(
+        wall,
+        new T.Mesh(
+          g,
+          key === 'flag' ? cloth : key === 'glass' ? glassMat : materials[key],
+        ),
+      );
+      m.receiveShadow = true;
+    }
+    const door = place(
+      wall,
+      model(assets.door.scene),
+      0.06,
+      rise,
+      -11.58,
+      1.48,
+    );
+    door.userData.action = 'door';
+    const arch = new T.Shape();
+    arch.moveTo(-1.46, 4.95);
+    arch.lineTo(-1.46, 3.02);
+    arch.quadraticCurveTo(0, 5.04, 1.46, 3.02);
+    arch.lineTo(1.46, 4.95);
+    place(
+      wall,
+      new T.Mesh(new T.ShapeGeometry(arch), materials.rock.clone()),
+      0,
+      rise,
+      -11.87,
+    ).material.vertexColors = false;
+    const doors = ['left', 'right'].map((n, j) => {
+      const leaf = door.getObjectByName('large_castle_door_' + n)!;
+      const hinge = place(door, new T.Group(), j ? 0.896 : -0.987, 0, 0.02);
+      leaf.rotation.y = 0;
+      leaf.position.x = j ? -0.46 : 0.46;
+      leaf.position.z = 0.01;
+      hinge.add(leaf);
+      return hinge;
+    });
+    place(
+      wall,
+      new T.Sprite(lightmap(aura, accents[i])),
+      0,
+      8.85,
+      -11.07,
+      15,
+    ).material.opacity = 0.56;
+    const torches: T.Object3D[] = [];
+    for (const s of [-1, 1]) {
+      for (const z of i === 2 ? [-6.25, 5.5] : [-6.25, -2.4, 1.45, 5.5]) {
+        const stick = place(
+          wall,
+          model(assets.candle.scene),
+          s * 3.08,
+          0,
+          z,
+          1.76,
+        );
+        stick.children[0].position.x = 0;
+        stick.userData.action = 'light';
+        torches.push(stick);
+        place(stick, new T.Sprite(warm), 0, 0.82, 0, 2.05);
+        shadow(wall, s * 3.08, 0, z, 1.5);
+      }
+      for (const z of [-10.1, -4, 2]) {
+        const st = place(
+          wall,
+          model(assets.statue.scene),
+          s * 4.55,
+          z < -7 ? rise : 0,
+          z,
+          1.32,
+        );
+        st.rotation.y = -s * 0.57;
+        st.userData.action = 'statue';
+      }
+    }
+    // Gently tapered wax and individual flame profiles in a suspended constellation.
+    const wax = new T.LatheGeometry(
+      [
+        [0, 0],
+        [0.048, 0],
+        [0.055, 0.01],
+        [0.055, 0.37],
+        [0.052, 0.39],
+        [0.028, 0.38],
+        [0, 0.38],
+      ].map(([x, y]) => new T.Vector2(x, y)),
+      10,
+    );
+    const wick = new T.LatheGeometry(
+      [
+        [0, 0.39],
+        [0.03, 0.415],
+        [0.026, 0.455],
+        [0.001, 0.54],
+      ].map(([x, y]) => new T.Vector2(x, y)),
+      8,
+    );
+    const flames: T.Group[] = [];
+    for (let j = 0; j < 42; j++) {
+      const x = Math.sin(j * 15.177) * 3.91,
+        z = 6.5 - ((j * 3.77) % 16),
+        y = 3.32 + ((j * 5.7) % 4.8);
+      const flame = place(
+        wall,
+        new T.Group(),
+        x,
+        y,
+        z,
+        0.53 + ((j * 7) % 10) * 0.06,
+      );
+      flame.userData.action = 'light';
+      place(
+        flame,
+        new T.Mesh(
+          wax,
+          new T.MeshStandardMaterial({
+            color: '#ffc97e',
+            emissive: '#c4752c',
+            emissiveIntensity: 0.46,
+          }),
+        ),
+      );
+      place(
+        flame,
+        new T.Mesh(wick, new T.MeshBasicMaterial({ color: '#fff4ab' })),
+      );
+      place(flame, new T.Sprite(warm), 0, 0.457, 0, 1.38);
+      flames.push(flame);
+    }
+    const icons: T.Group[] = [];
+    function icon(j: number, x: number, y: number, z: number) {
+      const obj = place(props, new T.Group(), x, y, z);
+      obj.userData = { action: 'item', j };
+      icons.push(obj);
+      return obj;
+    }
+    const tables = (x: number, z: number, k: number) => {
+      place(props, model(assets.desk.scene), x, 0, z, k);
+      shadow(props, x, 0, z, k * 3);
+    };
+    fittings(i, props, assets, brass);
+    if (i === 1) {
+      for (let j = 0; j < 3; j++) {
+        const book = icon(j, (j - 1) * 1.34, 1.6, 0.2);
+        const cover = place(
+          book,
+          model(assets.books.scene.children[j]),
+          0,
+          0,
+          0,
+          5.7,
+        );
+        cover.rotation.y = -Math.PI * 0.46;
+        const hinge = place(book, new T.Group(), -0.36, 0, 0.145);
+        hinge.name = 'hinged-cover';
+        const page = place(
+          book,
+          new T.Mesh(
+            new T.PlaneGeometry(0.68, 1.04),
+            new T.MeshStandardMaterial({
+              map: paint(192, 300, (c) => {
+                c.fillStyle = '#f0dca7';
+                c.fillRect(0, 0, 192, 300);
+                c.fillStyle = '#71402a';
+                c.font = 'bold 18px serif';
+                c.fillText(items(i)[j].code, 25, 42);
+                for (let j = 0; j < 14; j++)
+                  c.fillRect(24, 68 + j * 14, 120 + ((j * 13) % 30), 2);
+              }),
+            }),
+          ),
+          0,
+          0,
+          0.122,
+        );
+        page.rotation.y = 0.11;
+        const plate = place(
+          hinge,
+          new T.Mesh(
+            new T.PlaneGeometry(0.69, 1.05),
+            new T.MeshStandardMaterial({
+              map: paint(384, 600, (c) => {
+                c.fillStyle = ['#202d54', '#164336', '#632732'][j];
+                c.fillRect(0, 0, 384, 600);
+                c.fillStyle = c.strokeStyle = '#f5ce81';
+                c.lineWidth = 6;
+                c.strokeRect(12, 12, 360, 576);
+                c.lineWidth = 2;
+                c.strokeRect(23, 23, 338, 554);
+                c.textAlign = 'center';
+                c.font = '92px serif';
+                c.fillText(['✧', '☽', '✵'][j], 192, 212);
+                c.font = 'bold 37px serif';
+                items(i)
+                  [j].title.split(' ')
+                  .forEach((w, k) => c.fillText(w, 192, 320 + k * 53, 310));
+                c.font = '23px serif';
+                c.fillText(items(i)[j].code, 192, 535);
+              }),
+              side: T.DoubleSide,
+            }),
+          ),
+          0.36,
+          0,
+          0,
+        );
+        plate.rotation.y = 0.11;
+      }
+    }
+    if (i === 2) {
+      tables(0, -0.45, 2.3);
+      const chess = icon(0, 0, 1.32, -0.45);
+      place(chess, model(assets.chess.scene), 0, 0, 0, 4.3);
+    }
+    if (i === 3) {
+      for (let j = 0; j < 3; j++) {
+        const x = (j - 1) * 1.53;
+        tables(x, 0, 1.04);
+        const bottle = icon(j, x, 1.27, 0),
+          hue = ['#20ffcc', '#ff5b3e', '#bb68ff'][j];
+        const lathe = (p: number[][], m: T.Material) =>
+          place(
+            bottle,
+            new T.Mesh(
+              new T.LatheGeometry(
+                p.map(([x, y]) => new T.Vector2(x, y)),
+                40,
+              ),
+              m,
+            ),
+          );
+        lathe(
+          [
+            [0, -0.45],
+            [0.25, -0.45],
+            [0.35, -0.36],
+            [0.38, -0.18],
+            [0.36, -0.04],
+            [0.24, 0.09],
+            [0.11, 0.18],
+            [0.105, 0.46],
+            [0.17, 0.48],
+            [0.17, 0.56],
+            [0.08, 0.56],
+            [0.08, 0.4],
+          ],
+          new T.MeshPhysicalMaterial({
+            transparent: true,
+            opacity: 0.37,
+            roughness: 0.12,
+            color: hue,
+            side: T.DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        lathe(
+          [
+            [0, -0.44],
+            [0.24, -0.44],
+            [0.34, -0.35],
+            [0.37, -0.18],
+            [0.36, -0.09],
+            [0, -0.09],
+          ],
+          new T.MeshStandardMaterial({
+            color: hue,
+            emissive: hue,
+            emissiveIntensity: 0.71,
+          }),
+        );
+        lathe(
+          [
+            [0.11, 0.19],
+            [0.134, 0.21],
+            [0.132, 0.25],
+            [0.11, 0.26],
+            [0.104, 0.53],
+            [0.14, 0.6],
+            [0.13, 0.68],
+            [0, 0.68],
+          ],
+          brass,
+        );
+        place(bottle, new T.Sprite(lightmap(aura, hue)), 0, -0.2, 0, 2.8);
+      }
+    }
+    if (i === 4) {
+      const globe = icon(0, 1, 1.84, -0.4);
+      tables(1, -0.4, 1.4);
+      for (let j = 0; j < 6; j++) {
+        const ring = place(
+          globe,
+          new T.Mesh(new T.TorusGeometry(0.56 + j * 0.12, 0.025, 9, 80), brass),
+        );
+        ring.rotation.set(j * 0.75, 0, j * 0.62);
+      }
+      place(globe, new T.Sprite(lightmap(aura, '#df86ff')), 0, 0, 0, 3);
+    }
+    if (i === 5) {
+      FACULTY_PORTRAITS.forEach((person, j) => {
+        const frame = icon(j, (j - 1) * 1.4, 1.7, -0.35);
+        const tex = paint(384, 540, (c) => {
+          c.fillStyle = '#191022';
+          c.fillRect(0, 0, 384, 540);
+          c.strokeStyle = c.fillStyle = '#ecd2a1';
+          c.lineWidth = 6;
+          c.strokeRect(14, 14, 356, 512);
+          c.beginPath();
+          c.ellipse(192, 213, 122, 162, 0, 0, 7);
+          c.stroke();
+          c.textAlign = 'center';
+          c.font = '82px serif';
+          c.fillText(['✧', '✵', '☽'][j], 192, 241);
+          c.font = '32px serif';
+          c.fillText(person.role, 192, 455, 322);
+        });
+        place(
+          frame,
+          new T.Mesh(
+            new T.PlaneGeometry(1.14, 1.63),
+            new T.MeshBasicMaterial({ map: tex }),
+          ),
+        );
+        for (const s of [-1, 1]) {
+          place(
+            frame,
+            new T.Mesh(new T.BoxGeometry(0.08, 1.73, 0.12), brass),
+            s * 0.59,
+            0,
+            0,
+          );
+          place(
+            frame,
+            new T.Mesh(new T.BoxGeometry(1.25, 0.08, 0.12), brass),
+            0,
+            s * 0.83,
+            0,
+          );
+        }
+      });
+    }
+    if (i === 6) {
+      tables(1, 0, 1.6);
+      const letter = icon(0, 1, 1.65, 0);
+      const paper = new T.Shape();
+      paper.moveTo(-0.78, 0.46);
+      paper.lineTo(0.78, 0.46);
+      paper.lineTo(0, -0.15);
+      paper.closePath();
+      place(
+        letter,
+        new T.Mesh(
+          new T.BoxGeometry(1.56, 0.94, 0.04),
+          new T.MeshStandardMaterial({ color: '#efd39b' }),
+        ),
+      );
+      place(
+        letter,
+        new T.Mesh(
+          new T.ExtrudeGeometry(paper, {
+            depth: 0.02,
+            bevelSize: 0.01,
+            bevelThickness: 0.01,
+          }),
+          new T.MeshStandardMaterial({ color: '#ffe8bf' }),
+        ),
+        0,
+        0,
+        0.03,
+      );
+      place(
+        letter,
+        new T.Mesh(
+          new T.CylinderGeometry(0.17, 0.16, 0.07, 20),
+          new T.MeshStandardMaterial({ color: '#a51728' }),
+        ),
+        0,
+        -0.13,
+        0.08,
+      ).rotation.x = Math.PI / 2;
+    }
+    return { space, doors, flames, icons, torches, props, cloth, glassMat };
+  }
+  return { build, shadow };
+}

@@ -1,0 +1,11 @@
+Realistic Wizard. License.
+
+You MAY:
+ - use these files in any number of personal and commercial projects (games, apps, videos, prints);
+ - modify them to fit your project.
+You MAY NOT:
+ - resell or redistribute the files, modified or not, as an asset pack, clip art, stock or on their own;
+ - use them to train machine-learning models;
+ - claim authorship of the original files.
+Credit is appreciated but not required.
+The files are provided "as is", without warranty of any kind.

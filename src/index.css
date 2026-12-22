@@ -1,0 +1,265 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-body: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #0c0e14;
+  --color-slate-stone: #141822;
+  --color-walnut: #1c1713;
+  --color-brass: #d4a853;
+  --color-brass-muted: #9d7a3c;
+  --color-parchment: #f3e7ce;
+  --color-parchment-deep: #e4d0a9;
+  --color-ink: #2b1f14;
+  --color-oxblood: #8b2635;
+  --color-sapphire: #2b4c7e;
+  --color-emerald-house: #1e5945;
+  --color-ochre: #a97727;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #0c0e14;
+  color: #ede4d3;
+  font-family: var(--font-body);
+}
+
+body {
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aged parchment surface using pure CSS layered gradients (zero external images) */
+.parchment-surface {
+  background:
+    radial-gradient(
+      ellipse at 20% 15%,
+      rgba(255, 250, 236, 0.72) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 85% 88%,
+      rgba(168, 128, 68, 0.28) 0%,
+      transparent 58%
+    ),
+    linear-gradient(155deg, #f6ecd6 0%, #ecdcbc 50%, #dfc89f 100%);
+  color: #2a1d12;
+  box-shadow:
+    inset 0 0 42px rgba(96, 62, 24, 0.22),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.book-leather {
+  background:
+    radial-gradient(
+      circle at 22% 18%,
+      rgba(212, 168, 83, 0.14) 0%,
+      transparent 45%
+    ),
+    linear-gradient(160deg, #1f1b18 0%, #141214 60%, #100e12 100%);
+  box-shadow:
+    inset 2px 0 0 rgba(212, 168, 83, 0.28),
+    inset 0 0 28px rgba(0, 0, 0, 0.65),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.brass-hairline {
+  border-color: rgba(212, 168, 83, 0.26);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0c0e14;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 168, 83, 0.3);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 168, 83, 0.55);
+}
+
+/* Lumos secret spell illumination boost */
+body[data-spell='lumos'] .spell-overlay-tint {
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(255, 224, 140, 0.16),
+    transparent 65%
+  );
+}
+body[data-spell='nox'] .spell-overlay-tint {
+  background: rgba(4, 6, 12, 0.38);
+}
+body[data-spell='incendio'] .spell-overlay-tint {
+  background: radial-gradient(
+    circle at 50% 80%,
+    rgba(220, 92, 36, 0.18),
+    transparent 65%
+  );
+}
+
+@keyframes academyDrift {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: translate3d(-1.5%, -1%, 0) scale(1.02);
+  }
+  50% {
+    opacity: 0.62;
+    transform: translate3d(1.5%, 1%, 0) scale(1.05);
+  }
+}
+
+.academy-atmosphere {
+  background:
+    radial-gradient(
+      ellipse 38% 28% at 14% 22%,
+      rgba(240, 198, 108, 0.08),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 34% 24% at 86% 68%,
+      rgba(92, 134, 198, 0.08),
+      transparent 70%
+    );
+  animation: academyDrift 22s ease-in-out infinite;
+}
+
+.portal-flash-ring {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(232, 192, 106, 0.18) 0%,
+    rgba(232, 192, 106, 0.05) 38%,
+    transparent 70%
+  );
+}
+
+/* Cinematic academy identity */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  transform: translateY(-160%);
+  z-index: 100;
+  background: #f3e7ce;
+  color: #17120e;
+  padding: 12px 20px;
+}
+.skip-link:focus {
+  transform: none;
+}
+:focus-visible {
+  outline: 2px solid #f3ce7c;
+  outline-offset: 5px;
+}
+section[id] {
+  scroll-margin-top: 80px;
+}
+.backworld {
+  position: fixed;
+  bottom: 18px;
+  left: 16px;
+  z-index: 39;
+  background: #0b0e19;
+  color: #ffdfac;
+  padding: 12px;
+  border: 1px solid #d9ad63;
+  font-size: 13px;
+}
+main[hidden],
+footer[hidden] {
+  display: none !important;
+}
+
+/* The content pane shares form and bookmark state with the accessible programme. */
+#main-content[data-room] {
+  position: fixed;
+  inset: 88px 0 0 auto;
+  width: min(88vw, 1140px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0c0d13ee;
+  border-left: 1px solid #ccab7255;
+  box-shadow: -20px 0 80px #03040a88;
+  animation: unfoldRoom 0.44s ease-out;
+  outline: none;
+}
+#main-content[data-room] > * {
+  display: none;
+}
+#main-content[data-room='library'] > #library,
+#main-content[data-room='arena'] > #arena,
+#main-content[data-room='lab'] > #lab,
+#main-content[data-room='owl-tower'] > #owl-tower,
+#main-content[data-room='oracle'] > #oracle,
+#main-content[data-room='register'] > #register {
+  display: block;
+  min-height: 100%;
+  background: transparent;
+  padding-top: 44px;
+  padding-bottom: 104px;
+}
+#main-content[data-room] > section > div:has(> img) {
+  display: none;
+}
+body:has(main[data-room]) .journey3d > :not(:first-child) {
+  visibility: hidden;
+}
+body:has(main[data-room]) .backworld {
+  left: 1%;
+  font-size: 12px;
+  max-width: 10vw;
+}
+@keyframes unfoldRoom {
+  from {
+    transform: translateX(12%);
+    opacity: 0.45;
+  }
+}
+@media (max-width: 970px) {
+  #main-content[data-room] {
+    top: 72px;
+    width: 100%;
+    border: none;
+  }
+  body:has(main[data-room]) .backworld {
+    left: 12px;
+    max-width: none;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
