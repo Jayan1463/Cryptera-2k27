@@ -49,7 +49,7 @@ node scripts/mobile.mjs
 node scripts/tour.mjs
 ```
 
-The chrome option uses installed Google Chrome. Omit it for Playwright Chromium. The tour script captures seven screenshots and a WebM in qa. The browser smoke script writes temporary files to /tmp. The older rooms.mjs targeted the retired procedural overlay. Use check-world.mjs for the current build. See [QA and limitations](qa/RESULTS.md).
+The chrome option uses installed Google Chrome. Omit it for Playwright Chromium. The tour script captures seven screenshots and a WebM in qa. The browser smoke script writes temporary files to /tmp. The older rooms.mjs targeted the retired procedural overlay. Use check-world.mjs for the current build. See [QA and limitations](qa/RESULTS.md) .
 
 ## Changed and new files for the castle release
 
