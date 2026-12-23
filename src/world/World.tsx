@@ -174,13 +174,16 @@ function Chamber(p: SceneProps) {
   const keys = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
 
-  useEffect(() => {
+  const firstFrame = useRef<number | null>(null);
+  useLayoutEffect(() => {
     scene.background = new T.Color('#101b38');
     scene.fog = new T.FogExp2('#24365a', 0.041);
     const report = () => latest.current.fail();
     gl.domElement.addEventListener('webglcontextlost', report);
-    p.ready();
+    invalidate();
     return () => {
+      if (firstFrame.current !== null) cancelAnimationFrame(firstFrame.current);
+      firstFrame.current = null;
       gl.domElement.removeEventListener('webglcontextlost', report);
       stage.wake.dispose();
       mage.dispose();
@@ -493,7 +496,18 @@ function Chamber(p: SceneProps) {
     if (!p.paused) invalidate();
   }, [p.paused, invalidate]);
   useFrame((_, delta) => {
-    if (p.paused || document.hidden || m.room < 0) return;
+    // The room is attached below, inside the frame loop. Prepare it once
+    // behind the invitation even while travel and input are paused.
+    if (
+      (p.paused && firstFrame.current !== null) ||
+      document.hidden ||
+      m.room < 0
+    )
+      return;
+    if (firstFrame.current === null) {
+      // R3F draws after useFrame. Reveal the canvas on the following frame.
+      firstFrame.current = requestAnimationFrame(() => latest.current.ready());
+    }
 
     if (p.adapt && !p.still && delta < 0.5) {
       const sample = budget.current;
@@ -514,7 +528,7 @@ function Chamber(p: SceneProps) {
       Math.floor(m.time * 15) !== Math.floor((m.time + delta) * 15)
     )
       moon.shadow.needsUpdate = true;
-    const dt = Math.min(delta, 1 / 20);
+    const dt = p.paused ? 0 : Math.min(delta, 1 / 20);
     const aspect = size.width / size.height,
       narrow = aspect < 0.95;
     if (m.tick(dt, mage.root, aspect, p.still)) p.travel(false);
@@ -884,6 +898,10 @@ export default function World(p: Props) {
     >
       <Recovery fail={p.fail}>
         <Canvas
+          style={{
+            opacity: ready ? 1 : 0,
+            transition: p.still ? 'none' : 'opacity 280ms ease-out',
+          }}
           frameloop={
             covered || p.paused || (p.still && !roaming) ? 'demand' : 'always'
           }

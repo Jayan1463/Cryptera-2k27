@@ -33,7 +33,7 @@ dialog.summons {
     linear-gradient(#040919bf, #08132c66 52%, #030715f5),
     url(/academy.jpg) center/cover;
   filter: saturate(0.72);
-  animation: hall-in 2s both;
+  animation: hall-in 1.2s ease-out;
 }
 .summons header {
   position: absolute;
@@ -63,7 +63,8 @@ dialog.summons {
 }
 .summon-body {
   text-align: center;
-  perspective: 1100px;
+  width: 100%;
+  min-width: 0;
   padding-top: 4vh;
   text-shadow:
     0 3px 16px #000,
@@ -77,7 +78,8 @@ dialog.summons {
 .summon-body h1 {
   font: 400 min(6.8vh, 6vw, 80px)/1.12 var(--font-display);
   margin: 1.5vh auto 5vh;
-  animation: inscribe 1.45s 0.4s both;
+  padding-inline: 4vw;
+  text-wrap: balance;
 }
 .letter {
   display: block;
@@ -85,7 +87,7 @@ dialog.summons {
   position: relative;
   width: min(82vw, 68vh, 610px);
   perspective: 900px;
-  animation: arrive 1.6s both;
+  animation: arrive 0.65s ease-out;
 }
 .paper {
   position: relative;
@@ -212,22 +214,13 @@ dialog.summons {
 }
 @keyframes hall-in {
   from {
-    opacity: 0;
-    transform: scale(1.08);
-  }
-}
-@keyframes inscribe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(-30%);
+    transform: scale(1.04);
   }
 }
 @keyframes arrive {
   from {
-    opacity: 0;
-    transform: translateY(40px) rotateX(36deg) scale(0.83);
+    transform: translateY(12px);
+    opacity: 0.8;
   }
 }
 @keyframes break-wax {
@@ -285,7 +278,7 @@ dialog.summons {
     margin: 1vh auto 2vh;
   }
   .letter {
-    width: 76vh;
+    width: min(82vw, 76vh);
   }
   .summons header {
     top: 0;

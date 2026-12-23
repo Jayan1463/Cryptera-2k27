@@ -2,7 +2,8 @@
   position: fixed;
   inset: 0;
   isolation: isolate;
-  background: #080d17;
+  background: linear-gradient(#040919bf, #08132c66 52%, #030715f5),
+    #100b08 url(/academy.jpg) center/cover;
   color: #fff1d4;
   overflow: hidden;
 }

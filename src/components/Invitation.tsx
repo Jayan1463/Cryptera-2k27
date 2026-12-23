@@ -55,6 +55,7 @@ export function Invitation({
   sound: (on: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [paperReady, setPaperReady] = useState(false);
   const [opening, open] = useState(false);
   const [music, toggle] = useState(() => preference('sound', 'on') === 'on');
   const [loaded, setLoaded] = useState(0);
@@ -141,8 +142,16 @@ export function Invitation({
             open(true);
           }}
         >
-          <div className="paper">
-            <img src="/invitation.webp" alt="" />
+          <div
+            className="paper"
+            style={{ visibility: paperReady ? 'visible' : 'hidden' }}
+          >
+            <img
+              src="/invitation.webp"
+              alt=""
+              decoding="sync"
+              onLoad={() => setPaperReady(true)}
+            />
             <div className="stamp">
               <Sigil size={100} />
               {opening && (

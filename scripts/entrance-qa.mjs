@@ -23,6 +23,13 @@ try {
     null,
     { timeout: 15000 },
   );
+  await page.locator('.letter .paper').waitFor();
+  assert.equal(
+    await page
+      .locator('#summon-title')
+      .evaluate((el) => getComputedStyle(el).clipPath),
+    'none',
+  );
   if (process.argv.includes('--skip'))
     await page.getByText('Skip intro').click();
   else await page.locator('.letter').click();
@@ -56,13 +63,24 @@ try {
   await page.locator('.inscription:not(.moving)').waitFor({ timeout: 20000 });
   console.log(engine.name(), 'Library reached');
   await page.reload();
-  await page.locator('dialog.summons[open] .letter').waitFor({ timeout: 10000 });
+  await page
+    .locator('dialog.summons[open] .letter')
+    .waitFor({ timeout: 10000 });
   await page.getByText('The academy remembers you.').waitFor();
+  await page.locator('.letter .paper').waitFor();
+  assert.equal(
+    await page
+      .locator('#summon-title')
+      .evaluate((el) => getComputedStyle(el).clipPath),
+    'none',
+  );
   if (process.argv.includes('--skip')) await page.locator('.letter').click();
   else await page.getByText('Skip intro').click();
-  await page.locator('body[data-state=ready] .directions', {
-    hasText: 'Scroll to travel',
-  }).waitFor({ timeout: 20000 });
+  await page
+    .locator('body[data-state=ready] .directions', {
+      hasText: 'Scroll to travel',
+    })
+    .waitFor({ timeout: 20000 });
   console.log(engine.name(), 'Invitation and Great Hall restored after reload');
   assert.deepEqual(errors, []);
 } finally {

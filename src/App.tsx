@@ -765,7 +765,7 @@ export default function App() {
       {inCastle && (
         <Suspense
           fallback={
-            <div className="grid h-svh place-items-center font-display">
+            <div className="grid h-svh place-items-center font-display bg-[url(/academy.jpg)] bg-center bg-cover">
               Entering the Great Hall…
             </div>
           }
