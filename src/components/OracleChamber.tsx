@@ -1,3 +1,5 @@
+import {Rune,StarVault} from './StarVault'
+import {preference,remember} from './Hall'
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Wand2 } from 'lucide-react';
@@ -45,9 +47,14 @@ export function OracleChamber({
     onSorted(result);
   };
 
+  const [vault,reveal]=useState(()=>!!preference('vault',''))
   const handleSpellSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const effect = parseSecretSpell(spellInput);
+    cast(spellInput)
+  }
+  function cast(name:string){
+    const effect = parseSecretSpell(name);
+    if(effect?.id==='alohomora'){reveal(true);remember('vault','yes')}
     if (effect) {
       setSpellFeedback(`${effect.incantation}: ${effect.message}`);
       onCastSpell(effect);
@@ -260,6 +267,7 @@ export function OracleChamber({
                   Cast Spell
                 </EnchantedButton>
               </form>
+              {vault?<StarVault/>:<Rune unlock={()=>cast('Alohomora')}/>}
               {spellFeedback && (
                 <p role="status" className="mt-2.5 text-xs text-[#E4C27D]">
                   {spellFeedback}

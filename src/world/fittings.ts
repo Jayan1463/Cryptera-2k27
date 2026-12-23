@@ -178,6 +178,7 @@ export function fittings(
     }
   }
   if (i === 6) {
+    parent.add(postOwl());
     for (let k = 0; k < 18; k++) {
       const bird = new T.BufferGeometry();
       bird.setAttribute(
@@ -206,4 +207,57 @@ export function fittings(
       parent.add(letter);
     }
   }
+}
+
+// The post owl banks along an oval above the letters, wings hinged at the shoulders.
+function postOwl() {
+  const owl = new T.Group();
+  owl.name = 'post-owl';
+  const sphere = new T.SphereGeometry(1, 12, 8);
+  const down = new T.MeshStandardMaterial({ color: '#f4e3c8' });
+  const mantle = new T.MeshStandardMaterial({ color: '#98684c' });
+  const eyes = new T.MeshStandardMaterial({ color: '#20160e' });
+  function shape(
+    parent: T.Group,
+    material: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+  ) {
+    const o = new T.Mesh(sphere, material);
+    o.position.set(x, y, z);
+    o.scale.set(w, h, d);
+    parent.add(o);
+    return o;
+  }
+  shape(owl, mantle, 0, 0, -0.08, 0.22, 0.23, 0.46);
+  shape(owl, down, 0, -0.09, 0, 0.195, 0.19, 0.38);
+  shape(owl, mantle, 0, 0.1, 0.28, 0.26, 0.235, 0.22);
+  shape(owl, eyes, 0, 0.046, 0.485, 0.03, 0.061, 0.035);
+  for (const side of [-1, 1]) {
+    shape(owl, down, 0.099 * side, 0.105, 0.43, 0.136, 0.158, 0.061);
+    shape(owl, eyes, 0.095 * side, 0.12, 0.49, 0.044, 0.052, 0.023);
+    const wing = new T.Group();
+    wing.name = 'wing';
+    wing.position.set(side * 0.145, 0.05, 0);
+    owl.add(wing);
+    shape(wing, mantle, side * 0.34, 0, 0, 0.42, 0.07, 0.25);
+    for (let i = 0; i < 6; i++) {
+      const feather = shape(
+        wing,
+        i % 2 ? down : mantle,
+        side * (0.44 + 0.085 * i),
+        0,
+        -0.31 + i * 0.077,
+        0.095,
+        0.043,
+        0.285,
+      );
+      feather.rotation.y = -side * (0.35 + i * 0.155);
+    }
+  }
+  return owl;
 }

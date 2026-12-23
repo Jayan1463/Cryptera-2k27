@@ -1,3 +1,4 @@
+import { Sigil } from './Invitation';
 import { useState } from 'react';
 const places = [
   ['Main Gate', 'Campus entrance'],
@@ -52,8 +53,8 @@ export function AcademyMapModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#06070B]/82 p-4"
         >
           <motion.div
-            initial={compact ? false : { opacity: 0, scale: 0.94, y: 14 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
+            initial={compact ? false : { opacity: 0, scaleY: 0.18, y: 14 }}
+            animate={{ opacity: 1, scaleY: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
@@ -69,6 +70,9 @@ export function AcademyMapModal({
             </button>
 
             <div className="mb-5 pr-12">
+              <div className="float-left mr-3 text-[#722820]">
+                <Sigil />
+              </div>
               <p className="text-xs font-medium tracking-[0.2em] text-[#6B4E2A]">
                 ENCHANTED ACADEMY MAP
               </p>

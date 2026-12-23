@@ -1,3 +1,4 @@
+import { Invitation, Wand } from './components/Invitation';
 import { Countdown, Portrait } from './components/AcademyExtras';
 import {
   lazy,
@@ -84,18 +85,26 @@ function readInitialCreatureScore(): number {
   }
 }
 
+function hasEnteredThisSession() {
+  try {
+    return sessionStorage.getItem('cit:entered') === 'yes';
+  } catch {
+    return false;
+  }
+}
 export default function App() {
   const [gatesOpen, setGatesOpen] = useState(
-    () =>
-      !!preference('seen', '') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      location.search.includes('autostart=1'),
+    () => hasEnteredThisSession() || location.search.includes('autostart=1'),
   );
+  const [lit, setLit] = useState(false);
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
   const [quality, setQuality] = useState(() => preference('quality', 'Auto'));
   const [tier, setTier] = useState(quality === 'Auto' ? 'Medium' : quality);
   const finish = useCallback(() => {
-    remember('seen', 'yes');
+    remember('summoned', 'yes');
+    try {
+      sessionStorage.setItem('cit:entered', 'yes');
+    } catch {}
     setGatesOpen(true);
   }, []);
   const [portrait, setPortrait] = useState<number | null>(null);
@@ -341,6 +350,20 @@ export default function App() {
   );
 
   const inCastle = webglReady && !reading;
+  useEffect(() => {
+    academyAudio.room(
+      SECTION_ORDER.indexOf(inCastle ? destination : activeSection),
+      detail || !!openEvent || mapOpen || reading,
+    );
+  }, [
+    destination,
+    activeSection,
+    detail,
+    openEvent,
+    mapOpen,
+    inCastle,
+    reading,
+  ]);
   const panel = inCastle && detail;
   useEffect(() => {
     if (!panel) return;
@@ -536,6 +559,11 @@ export default function App() {
     );
   }, []);
 
+  const addStar = () =>
+    remember(
+      'stars',
+      String(Math.min(9, Number(preference('stars', '0')) + 1)),
+    );
   const handleOrbCaught = useCallback(() => {
     setOrbScore((prev) => {
       const next = prev + 1;
@@ -546,6 +574,7 @@ export default function App() {
       }
       return next;
     });
+    addStar();
     academyAudio.playOrbCatch();
     triggerBurst(0xffe17c);
     mascotRef.current = mascotReducer(mascotRef.current, {
@@ -580,6 +609,7 @@ export default function App() {
       }
       return next;
     });
+    addStar();
     academyAudio.playOrbCatch();
     triggerBurst(0xa8c8ff);
     mascotRef.current = mascotReducer(mascotRef.current, {
@@ -596,6 +626,7 @@ export default function App() {
 
   const handleCastSpell = useCallback(
     (effect: SpellEffect) => {
+      addStar();
       setActiveSpell(effect.id);
       academyAudio.playSpellChime();
       triggerBurst(
@@ -673,7 +704,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (preference('sound', 'off') !== 'on') return;
+    if (!gatesOpen || preference('sound', 'off') !== 'on') return;
     function resume(e: PointerEvent) {
       if ((e.target as Element).closest('[aria-pressed]')) return;
       academyAudio.setEnabled(true);
@@ -698,6 +729,19 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#0C0E14] text-[#EDE4D3]">
+      {!gatesOpen && (
+        <Invitation
+          finish={finish}
+          still={reducedMotion}
+          ready={lit || !webglReady}
+          sound={(on) => {
+            setAudioOn(on);
+            academyAudio.setEnabled(on);
+            remember('sound', on ? 'on' : 'off');
+          }}
+        />
+      )}
+      {!reducedMotion && <Wand />}
       <a
         className="skip-link"
         href="#main-content"
@@ -758,9 +802,9 @@ export default function App() {
             sound={handleToggleAudio}
             fail={() => {
               setWebglReady(false);
-              finish();
             }}
-            paused={panel || mapOpen || !!openEvent}
+            lit={setLit}
+            paused={!gatesOpen || panel || mapOpen || !!openEvent}
             orb={handleOrbCaught}
             chat={handleMascotClick}
           />
@@ -826,6 +870,17 @@ export default function App() {
                 {audioOn ? 'Mute' : 'Enable sound'}
               </button>
               <Mixer />
+              <button
+                className="row"
+                onClick={() => {
+                  document
+                    .querySelector<HTMLDialogElement>('dialog[open]')
+                    ?.close();
+                  setGatesOpen(false);
+                }}
+              >
+                Replay invitation
+              </button>
               {webglReady && (
                 <button
                   className="row"
@@ -879,7 +934,7 @@ export default function App() {
               map={() => setMapOpen(true)}
               audio={audioOn}
               toggle={handleToggleAudio}
-              intro={!gatesOpen && !reducedMotion}
+              intro={false}
               finish={finish}
             />
           )}
@@ -1037,7 +1092,12 @@ export default function App() {
           className="relative z-10 border-t border-[#D4A853]/18 bg-[#090B10] py-10"
         >
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-[#A89A82] sm:flex-row">
-            <img src="/cryptera.webp" width="94" height="94" alt="CRYPTERA 2K27" />
+            <img
+              src="/cryptera.webp"
+              width="94"
+              height="94"
+              alt="CRYPTERA 2K27"
+            />
             <p>
               Department of Computer Science & Engineering · Annual Technical
               Symposium

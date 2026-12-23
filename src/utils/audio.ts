@@ -28,6 +28,22 @@ class AcademyAudioEngine {
     if (this.ctx && this.enabled)
       this[key]?.gain.setTargetAtTime(v / 100, this.ctx.currentTime, 0.08);
   }
+  private bed?: GainNode;
+  private ambience?: OscillatorNode;
+  private chamber = 0;
+  private reading = false;
+  room(index: number, reading: boolean) {
+    this.chamber = Math.max(0, index);
+    this.reading = reading;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.bed?.gain.setTargetAtTime(reading ? 0.36 : 1, t, 0.65);
+    this.ambience?.frequency.setTargetAtTime(
+      [110, 82.41, 73.42, 98, 130.81, 87.31, 164.81][this.chamber] ?? 110,
+      t,
+      0.5,
+    );
+  }
   private enabled = false;
   private suspendTimer = 0;
 
@@ -72,6 +88,8 @@ class AcademyAudioEngine {
         for (const k of ['master', 'music', 'effects'] as const)
           this[k]!.gain.value = this.levels[k] / 100;
         this.master.gain.value = 0;
+        this.bed = c.createGain();
+        this.bed.connect(this.music);
         // Original six-beat miniature. Overlapping string envelopes sustain the harmony.
         const strings = c.createPeriodicWave(
           new Float32Array(6),
@@ -93,7 +111,17 @@ class AcademyAudioEngine {
             start + (lead ? 0.035 : 0.85),
           );
           gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-          osc.connect(gain).connect(this.music!);
+          osc.connect(gain).connect(this.bed!);
+          if (lead) {
+            const bell = c.createOscillator(),
+              ring = c.createGain();
+            bell.frequency.value = osc.frequency.value * 3.01;
+            ring.gain.setValueAtTime(0.012, start);
+            ring.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+            bell.connect(ring).connect(this.bed!);
+            bell.start(start);
+            bell.stop(start + 0.66);
+          }
           osc.start(start);
           osc.stop(start + duration);
         };
@@ -102,6 +130,14 @@ class AcademyAudioEngine {
           [41, 48, 57, 81, 76, 72, 77],
           [38, 45, 53, 74, 77, 81, 88],
           [40, 47, 56, 83, 80, 76, 71],
+          [45, 52, 60, 72, 76, 79, 83],
+          [48, 55, 64, 88, 86, 84, 79],
+          [43, 50, 59, 83, 86, 81, 79],
+          [38, 45, 53, 77, 81, 84, 88],
+          [41, 48, 57, 89, 88, 84, 81],
+          [36, 43, 52, 79, 76, 72, 74],
+          [40, 47, 56, 76, 80, 83, 86],
+          [45, 52, 60, 84, 83, 81, 76],
         ];
         let next = c.currentTime + 0.1,
           bar = 0;
@@ -109,7 +145,7 @@ class AcademyAudioEngine {
           if (!this.enabled || document.hidden || next > c.currentTime + 0.5)
             return;
           next = Math.max(next, c.currentTime);
-          score[bar++ % 4].forEach((n, i) =>
+          score[bar++ % score.length].forEach((n, i) =>
             i < 3
               ? voice(n, next, 6)
               : voice(n, next + [0, 0.96, 1.44, 2.4][i - 3], 2.2, true),
@@ -128,10 +164,12 @@ class AcademyAudioEngine {
           depth.gain.value = 0.022;
           lfo.frequency.value = f / 3300;
           lfo.connect(depth).connect(a.gain);
-          o.connect(a).connect(this.music);
+          o.connect(a).connect(this.bed);
+          if (f === 110) this.ambience = o;
           o.start();
           lfo.start();
         }
+        this.room(this.chamber, this.reading);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
@@ -164,6 +202,24 @@ class AcademyAudioEngine {
     });
   }
 
+  unseal() {
+    if (!this.enabled || !this.ctx) return;
+    this.playWaxStamp();
+    const c = this.ctx;
+    const buffer = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const air = c.createBufferSource();
+    air.buffer = buffer;
+    const filter = c.createBiquadFilter(),
+      gain = c.createGain();
+    filter.frequency.setValueAtTime(110, c.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(1100, c.currentTime + 1.8);
+    gain.gain.setValueAtTime(0.65, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 2.8);
+    air.connect(filter).connect(gain).connect(this.effects!);
+    air.start();
+  }
   public playWaxStamp(): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
@@ -204,6 +260,20 @@ class AcademyAudioEngine {
     noise.start();
   }
 
+  star(note: number, delay = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const c = this.ctx,
+      t = c.currentTime + delay;
+    const osc = c.createOscillator(),
+      gain = c.createGain();
+    osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    osc.connect(gain).connect(this.effects!);
+    osc.start(t);
+    osc.stop(t + 1.61);
+  }
   public playBubble(): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();

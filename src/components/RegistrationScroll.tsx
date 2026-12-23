@@ -1,6 +1,7 @@
+import { Sigil, sigilId } from './Invitation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Feather, Trash2 } from 'lucide-react';
+import { Feather, Trash2 } from 'lucide-react';
 import { SYMPOSIUM_EVENTS } from '../data/symposiumData';
 import {
   validateRegistration,
@@ -505,7 +506,7 @@ export function RegistrationScroll({
                     transition={{ type: 'spring', stiffness: 260, damping: 18 }}
                     className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#8B2635] text-[#FFEED2] shadow-[0_6px_18px_rgba(139,38,53,0.45)]"
                   >
-                    <Check className="h-6 w-6" />
+                    <Sigil />
                   </motion.div>
                   <div>
                     <p className="font-display text-base font-semibold text-[#24160C]">
@@ -523,6 +524,7 @@ export function RegistrationScroll({
                               'CRYPTERA 2K27',
                               latestSealedPass.passId,
                               latestSealedPass.createdAt,
+                              'Sigil ' + sigilId,
                               latestSealedPass.fullName,
                               ...SYMPOSIUM_EVENTS.filter((e) =>
                                 latestSealedPass.selectedEventIds.includes(

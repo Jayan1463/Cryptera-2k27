@@ -54,6 +54,7 @@ type Props = {
   map: () => void;
   audio: boolean;
   sound: () => void;
+  lit: (ready: boolean) => void;
   fail: () => void;
   paused: boolean;
   orb: () => void;
@@ -487,6 +488,10 @@ function Chamber(p: SceneProps) {
     );
     budget.current = { seconds: 0, frames: 0, fast: 0 };
   }, [p.quality, stage]);
+  useLayoutEffect(() => {
+    // Reduced motion uses demand rendering and needs a frame after resuming.
+    if (!p.paused) invalidate();
+  }, [p.paused, invalidate]);
   useFrame((_, delta) => {
     if (p.paused || document.hidden || m.room < 0) return;
 
@@ -518,6 +523,11 @@ function Chamber(p: SceneProps) {
     const bay = T.MathUtils.clamp(Math.floor((12 - m.z) / pitch), 0, 6),
       z0 = -pitch * bay,
       local = m.z - z0;
+    if (!p.still) {
+      moon.intensity = 1.24 + 0.22 * Math.sin(t * 0.35);
+      if (scene.fog instanceof T.FogExp2)
+        scene.fog.density = 0.041 + 0.003 * Math.sin(t * 0.24);
+    }
     const base = floorAt(m.z - 1.65);
     const x = p.still ? 0 : m.playerX,
       y = p.still ? 0 : m.playerY;
@@ -610,6 +620,24 @@ function Chamber(p: SceneProps) {
       });
       r.torches.forEach((o) => (o.children[1].visible = m.light));
       if (!r.props.visible) return;
+      if (i === 6) {
+        const owl = r.props.getObjectByName('post-owl')!;
+        const phase = p.still ? 0 : t * 0.68;
+        owl.position.set(
+          3.6 * Math.sin(phase),
+          3.65 + 0.23 * Math.sin(phase * 2),
+          -2 + 3 * Math.cos(phase),
+        );
+        owl.rotation.y = Math.atan2(
+          3.6 * Math.cos(phase),
+          -3 * Math.sin(phase),
+        );
+        owl.rotation.z = -0.21;
+        for (const part of owl.children)
+          if (part.name === 'wing')
+            part.rotation.z =
+              Math.sign(part.position.x) * (0.17 + 0.56 * Math.sin(phase * 19));
+      }
       r.icons.forEach((o, j) => {
         const pulse = t - o.userData.pulse;
         if (pulse >= 0) {
@@ -741,9 +769,25 @@ export default function World(p: Props) {
   useEffect(() => {
     const check = () =>
       cover(document.hidden || !!document.querySelector('dialog[open]'));
-    const observer = new MutationObserver(check);
+    // React can detach an open dialog before its cleanup calls close().
+    // Its open attribute change then happens outside the observed document.
+    const observer = new MutationObserver((records) => {
+      if (
+        records.some(
+          (record) =>
+            record.type === 'attributes' ||
+            [...record.removedNodes, ...record.addedNodes].some(
+              (node) =>
+                node instanceof Element &&
+                (node.matches('dialog') || node.querySelector('dialog[open]')),
+            ),
+        )
+      )
+        check();
+    });
     observer.observe(document.body, {
       subtree: true,
+      childList: true,
       attributes: true,
       attributeFilter: ['open'],
     });
@@ -871,7 +915,10 @@ export default function World(p: Props) {
               chat={interact}
               roaming={roaming}
               roam={roam}
-              ready={() => setReady(true)}
+              ready={() => {
+                setReady(true);
+                p.lit(true);
+              }}
               travel={setTravel}
               say={say}
               hint={setHint}
