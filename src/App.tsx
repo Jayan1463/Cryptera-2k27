@@ -85,16 +85,9 @@ function readInitialCreatureScore(): number {
   }
 }
 
-function hasEnteredThisSession() {
-  try {
-    return sessionStorage.getItem('cit:entered') === 'yes';
-  } catch {
-    return false;
-  }
-}
 export default function App() {
   const [gatesOpen, setGatesOpen] = useState(
-    () => hasEnteredThisSession() || location.search.includes('autostart=1'),
+    () => new URLSearchParams(location.search).get('autostart') === '1',
   );
   const [lit, setLit] = useState(false);
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
@@ -102,9 +95,6 @@ export default function App() {
   const [tier, setTier] = useState(quality === 'Auto' ? 'Medium' : quality);
   const finish = useCallback(() => {
     remember('summoned', 'yes');
-    try {
-      sessionStorage.setItem('cit:entered', 'yes');
-    } catch {}
     setGatesOpen(true);
   }, []);
   const [portrait, setPortrait] = useState<number | null>(null);

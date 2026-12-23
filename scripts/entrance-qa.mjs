@@ -55,6 +55,15 @@ try {
   await page.locator('.deck span', { hasText: 'Enchanted Library' }).waitFor();
   await page.locator('.inscription:not(.moving)').waitFor({ timeout: 20000 });
   console.log(engine.name(), 'Library reached');
+  await page.reload();
+  await page.locator('dialog.summons[open] .letter').waitFor({ timeout: 10000 });
+  await page.getByText('The academy remembers you.').waitFor();
+  if (process.argv.includes('--skip')) await page.locator('.letter').click();
+  else await page.getByText('Skip intro').click();
+  await page.locator('body[data-state=ready] .directions', {
+    hasText: 'Scroll to travel',
+  }).waitFor({ timeout: 20000 });
+  console.log(engine.name(), 'Invitation and Great Hall restored after reload');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
