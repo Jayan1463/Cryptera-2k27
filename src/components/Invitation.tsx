@@ -45,11 +45,13 @@ export function Sigil({ size = 48 }: { size?: number }) {
 
 export function Invitation({
   ready,
+  programme,
   still,
   finish,
   sound,
 }: {
   ready: boolean;
+  programme: () => void;
   still: boolean;
   finish: () => void;
   sound: (on: boolean) => void;
@@ -116,12 +118,17 @@ export function Invitation({
           disabled={opening}
           onClick={() => {
             toggle(!music);
-            remember('sound', music ? 'off' : 'on');
+            sound(!music);
           }}
         >
           {music ? <Volume2 /> : <VolumeX />} Music {music ? 'on' : 'off'}
         </button>
-        <button onClick={finish}>
+        <button
+          onClick={() => {
+            sound(music);
+            finish();
+          }}
+        >
           Skip intro <ChevronRight />
         </button>
       </header>
@@ -187,6 +194,9 @@ export function Invitation({
             Welcome to the Great Hall
           </div>
           <span>Break the seal</span>
+        </button>
+        <button className="programme-link" disabled={opening} onClick={programme}>
+          View programme without 3D
         </button>
       </div>
     </dialog>

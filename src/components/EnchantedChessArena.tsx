@@ -123,7 +123,7 @@ export function EnchantedChessArena({
             </div>
           </div>
 
-          <div className="lg:col-span-6 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#141720]/90 p-7 sm:p-8">
+          <div className="bound-panel lg:col-span-6 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#141720]/90 p-7 sm:p-8">
             <div>
               <p className="font-mono text-xs text-[#D4A853]">
                 Square {activeMatch.square.toUpperCase()} · {activeMatch.piece}{' '}

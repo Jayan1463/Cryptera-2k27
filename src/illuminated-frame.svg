@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" fill="none" stroke="#764015">
+  <defs>
+    <path id="star" fill="#8e4a18" stroke="none" d="M0-8 1.4-2 5-5 2-1.4 8 0 2 1.4 5 5 1.4 2 0 8-1.4 2-5 5-2 1.4-8 0-2-1.4-5-5-1.4-2Z"/>
+    <g id="corner" stroke-width=".85">
+      <path d="M5 53Q5 30 10 30C30 30 30 10 15 10C5 10 6 24 14 22S16 13 13 17M53 5Q30 5 30 10Q30 30 10 30M8 42Q20 30 24 37C27 42 16 42 20 37M42 8Q30 20 37 24C42 27 42 16 37 20"/>
+      <path fill="#8f501b" d="M5 5Q11 10 17 5Q10 5 5 17ZM12 33Q18 30 17 26Q11 28 12 33ZM33 12Q30 18 26 17Q28 11 33 12Z"/>
+      <use xlink:href="#star" x="26" y="26"/>
+      <path d="M6 60l3 6-3 6-3-6zM60 6l6 3 6-3-6-3Z"/>
+    </g>
+    <g id="crest">
+      <path d="M-52 7Q-38 6-28 12T-9 10M52 7Q38 6 28 12T9 10M-15 7 0 19 15 7"/>
+      <use xlink:href="#star" y="9"/>
+      <circle cx="0" cy="9" r="8"/>
+    </g>
+    <pattern id="grain" width="91" height="69" patternUnits="userSpaceOnUse" stroke-width=".55" opacity=".22">
+      <path d="M7 8l2-1m4 29 4 1M64 26l2 1M87 2l-2 4M20 51l5 2M31 14l-2 1M40 44l1 1M37 61l3 2M74 47l2-2M50 30l2-1M80 63l3 2"/>
+      <circle cx="36" cy="32" r=".7"/><circle cx="59" cy="54" r="1"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" opacity=".26" fill="url(#grain)" stroke="none"/>
+  <rect width="100%" height="100%" rx="9" stroke-width="14" opacity=".32"/>
+  <rect width="100%" height="100%" rx="9" stroke-width="4"/>
+  <use xlink:href="#corner"/>
+  <svg x="100%" overflow="visible"><use xlink:href="#corner" transform="scale(-1 1)"/></svg>
+  <svg y="100%" overflow="visible"><use xlink:href="#corner" transform="scale(1 -1)"/></svg>
+  <svg x="100%" y="100%" overflow="visible"><use xlink:href="#corner" transform="scale(-1)"/></svg>
+  <svg x="50%" overflow="visible"><use xlink:href="#crest"/></svg>
+  <svg x="50%" y="100%" overflow="visible"><use xlink:href="#crest" transform="scale(1 -1)"/></svg>
+</svg>

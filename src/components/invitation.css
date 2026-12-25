@@ -150,9 +150,8 @@ dialog.summons {
   left: 0;
   width: 100%;
   aspect-ratio: 1.75;
-  background: radial-gradient(#ffefd1, #ddb575 85%);
-  outline: double 4px #895821;
-  outline-offset: -12px;
+  background: url(/vellum.webp) center/100% 100% no-repeat;
+  padding: 6% 8%;
   color: #692519;
   display: grid;
   place-items: center;
@@ -161,6 +160,7 @@ dialog.summons {
   opacity: 0;
   transform-origin: center;
 }
+.inside svg {width: min(16vw,76px);height: min(16vw,76px);}
 .unsealed .paper {
   animation: break-wax 0.65s forwards;
 }
@@ -318,5 +318,40 @@ dialog.summons {
   }
   to {
     clip-path: inset(-30%);
+  }
+}
+/* Let larger text and short browser windows scroll past the controls. */
+.summons[open] {
+  overflow-y: auto;
+  align-items: safe center;
+  padding-block: max(66px, env(safe-area-inset-top)) 12px;
+}
+.summons .summon-body {
+  padding-top: 0;
+}
+@media (max-height: 500px) {
+  .summons[open] {
+    padding-block: 48px 8px;
+  }
+  .summons .letter {
+    width: min(80vw, 48dvh);
+  }
+  .summons .summon-body h1 {
+    font-size: clamp(18px, 6dvh, 30px);
+  }
+}
+.summons .programme-link {
+  display: block;
+  margin: 6px auto 0;
+  padding: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-shadow: 0 1px 4px black;
+}
+@media (max-height: 500px) {
+  .summons .programme-link {
+    margin-top: 0;
   }
 }

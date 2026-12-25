@@ -8,7 +8,6 @@ export type MascotAnimState =
   | 'flying'
   | 'landing'
   | 'guiding'
-  | 'pointing'
   | 'casting'
   | 'reading'
   | 'sitting'
@@ -311,7 +310,7 @@ export function mascotReducer(
         const msg = ctx.whisper ?? SECTION_WHISPERS[ctx.activeSection];
         return transition(
           { ...ctx, stateElapsedMs: nextElapsed, inactivityMs: nextInactive },
-          'pointing',
+          'guiding',
           msg,
         );
       }
@@ -336,13 +335,6 @@ export function mascotReducer(
         return transition(
           { ...ctx, stateElapsedMs: nextElapsed, inactivityMs: nextInactive },
           'idle',
-        );
-      }
-
-      if (ctx.state === 'pointing' && nextElapsed >= 5500) {
-        return transition(
-          { ...ctx, stateElapsedMs: nextElapsed, inactivityMs: nextInactive },
-          'sitting',
         );
       }
 
@@ -468,7 +460,7 @@ export function mascotReducer(
       return {
         ...transition(
           ctx,
-          action.eventId ? 'flying' : 'pointing',
+          action.eventId ? 'flying' : 'guiding',
           action.whisper ?? ctx.whisper,
         ),
         focusedEventId: action.eventId ?? null,

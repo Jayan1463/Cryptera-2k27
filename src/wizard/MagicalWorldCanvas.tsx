@@ -477,7 +477,7 @@ export function MagicalWorldCanvas({
       const safeY = isMobile
         ? -0.84
         : m.focusedEventId &&
-            ['flying', 'landing', 'pointing'].includes(m.state)
+            ['flying', 'landing'].includes(m.state)
           ? m.targetAnchor.y
           : -0.74;
       _targetPos.set(safeX * halfW, safeY * halfH, 0.25);
@@ -658,9 +658,6 @@ export function MagicalWorldCanvas({
         rArmX = -2.35;
         rArmZ = -0.2;
         lArmX = -1.6;
-      } else if (m.state === 'pointing' || m.state === 'guiding') {
-        rArmX = -1.25;
-        rArmZ = m.targetAnchor.side === 'right' ? -0.45 : 0.45;
       } else if (m.state === 'casting' || m.state === 'celebrating') {
         rArmX = -2.2 + Math.sin(elapsed * 12) * 0.22;
         rArmZ = Math.cos(elapsed * 10) * 0.35;

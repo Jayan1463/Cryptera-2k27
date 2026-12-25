@@ -1,6 +1,9 @@
+import { usePhoneLayout } from './hooks/usePhoneLayout';
 import { Invitation, Wand } from './components/Invitation';
 import { Countdown, Portrait } from './components/AcademyExtras';
 import {
+  Component,
+  type ReactNode,
   lazy,
   Suspense,
   useCallback,
@@ -85,7 +88,25 @@ function readInitialCreatureScore(): number {
   }
 }
 
+class Recovery extends Component<
+  { fail: () => void; children: ReactNode },
+  { error: boolean }
+> {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
+  }
+  componentDidCatch(e: Error) {
+    console.error(e);
+    this.props.fail();
+  }
+  render() {
+    return this.state.error ? null : this.props.children;
+  }
+}
+
 export default function App() {
+  const phone = usePhoneLayout();
   const [gatesOpen, setGatesOpen] = useState(
     () => new URLSearchParams(location.search).get('autostart') === '1',
   );
@@ -341,20 +362,27 @@ export default function App() {
 
   const inCastle = webglReady && !reading;
   useEffect(() => {
-    academyAudio.room(
-      SECTION_ORDER.indexOf(inCastle ? destination : activeSection),
-      detail || !!openEvent || mapOpen || reading,
-    );
-  }, [
-    destination,
-    activeSection,
-    detail,
-    openEvent,
-    mapOpen,
-    inCastle,
-    reading,
-  ]);
+    academyAudio.setReading(detail || !!openEvent || mapOpen || reading);
+  }, [detail, openEvent, mapOpen, reading]);
   const panel = inCastle && detail;
+  const failCastle = useCallback(() => setWebglReady(false), []);
+  useEffect(() => {
+    if (!inCastle) {
+      setLit(false);
+      return;
+    }
+    // A stalled model or module request may never reach the error boundary.
+    if (!gatesOpen || lit) return;
+    const timer = window.setTimeout(failCastle, 20000);
+    return () => window.clearTimeout(timer);
+  }, [inCastle, gatesOpen, lit, failCastle]);
+
+  // Keep the current room reachable when the graphics context is lost.
+  useEffect(() => {
+    if (webglReady || !gatesOpen || reading) return;
+    document.getElementById(registering ? 'register' : destination)
+      ?.scrollIntoView({ behavior: 'instant' });
+  }, [webglReady, gatesOpen]);
   useEffect(() => {
     if (!panel) return;
     const close = (e: KeyboardEvent) => {
@@ -381,6 +409,11 @@ export default function App() {
   } | null>(null);
   const [registering, setRegistering] = useState(false);
   function readSection(id: SectionId) {
+    if (id !== 'register' && registering) {
+      setRegistering(false);
+      origin.current = null;
+      window.dispatchEvent(new Event('cancel-schedule'));
+    }
     if (id === 'register' && (!registering || openEvent)) {
       origin.current = {
         room: inCastle ? destination : activeSection,
@@ -413,7 +446,7 @@ export default function App() {
       origin.current = null;
       setRegistering(false);
       setDestination(section);
-      if (!webglReady) {
+      if (!webglReady || reading) {
         scrollSection(section);
         return;
       }
@@ -423,8 +456,23 @@ export default function App() {
       activeSectionRef.current = section;
       window.scrollTo({ top: 0, behavior: 'instant' });
     },
-    [webglReady, scrollSection],
+    [webglReady, reading, scrollSection],
   );
+  const returnToCastle = () => {
+    setReading(false);
+    setDetail(false);
+    setRegistering(false);
+    origin.current = null;
+    window.dispatchEvent(new Event('cancel-schedule'));
+    const room = reading ? activeSection : destination;
+    setDestination(room);
+    setActiveSection(room);
+    activeSectionRef.current = room;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('.sky .brand')?.focus({ preventScroll: true });
+    });
+  };
   const programme = (id: SectionId) => {
     setDetail(false);
     setDestination(id);
@@ -433,7 +481,12 @@ export default function App() {
     setReading(true);
     finish();
     requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+      const section = document.getElementById(id);
+      if (section) {
+        section.tabIndex = -1;
+        section.focus({ preventScroll: true });
+      }
+      section?.scrollIntoView({ behavior: 'instant' });
       scrollSection(id);
     });
   };
@@ -451,7 +504,7 @@ export default function App() {
 
   const seen = useRef(new Set<string>());
   useEffect(() => {
-    if (inCastle || guide === 'Off' || openEvent || mapOpen) return;
+    if (phone || inCastle || guide === 'Off' || openEvent || mapOpen) return;
     let timer = 0;
     function check() {
       clearTimeout(timer);
@@ -503,7 +556,7 @@ export default function App() {
       window.removeEventListener('focusin', check);
       window.removeEventListener('pointerover', check);
     };
-  }, [inCastle, guide, openEvent, mapOpen, syncMascotUi]);
+  }, [phone, inCastle, guide, openEvent, mapOpen, syncMascotUi]);
   const handleOpenEvent = useCallback(
     (event: SymposiumEvent) => {
       setOpenEvent(event);
@@ -718,12 +771,13 @@ export default function App() {
   });
 
   return (
-    <div className="relative min-h-screen bg-[#0C0E14] text-[#EDE4D3]">
+    <div data-phone={phone || undefined} className="relative min-h-screen bg-[#0C0E14] text-[#EDE4D3]">
       {!gatesOpen && (
         <Invitation
           finish={finish}
           still={reducedMotion}
           ready={lit || !webglReady}
+          programme={() => programme('library')}
           sound={(on) => {
             setAudioOn(on);
             academyAudio.setEnabled(on);
@@ -763,47 +817,48 @@ export default function App() {
       />
 
       {inCastle && (
-        <Suspense
-          fallback={
-            <div className="grid h-svh place-items-center font-display bg-[url(/academy.jpg)] bg-center bg-cover">
-              Entering the Great Hall…
-            </div>
-          }
-        >
-          <World
-            index={SECTION_ORDER.indexOf(destination)}
-            go={navigateToSection}
-            read={() => readSection(destination)}
-            open={handleOpenEvent}
-            quality={tier}
-            adapt={quality === 'Auto' ? setTier : undefined}
-            register={(event) => {
-              if (event)
-                setSelectedForReg((ids) =>
-                  ids.includes(event.id) ? ids : [...ids, event.id],
-                );
-              readSection('register');
-            }}
-            portrait={setPortrait}
-            guide={guide}
-            still={reducedMotion}
-            map={() => setMapOpen(true)}
-            audio={audioOn}
-            sound={handleToggleAudio}
-            fail={() => {
-              setWebglReady(false);
-            }}
-            lit={setLit}
-            paused={!gatesOpen || panel || mapOpen || !!openEvent}
-            orb={handleOrbCaught}
-            chat={handleMascotClick}
-          />
-        </Suspense>
+        <Recovery fail={failCastle}>
+          <Suspense
+            fallback={
+              <div className="grid h-svh place-items-center font-display bg-[url(/academy.jpg)] bg-center bg-cover">
+                Entering the Great Hall…
+              </div>
+            }
+          >
+            <World
+              phone={phone}
+              index={SECTION_ORDER.indexOf(destination)}
+              go={navigateToSection}
+              read={() => readSection(destination)}
+              open={handleOpenEvent}
+              quality={tier}
+              adapt={quality === 'Auto' ? setTier : undefined}
+              register={(event) => {
+                if (event)
+                  setSelectedForReg((ids) =>
+                    ids.includes(event.id) ? ids : [...ids, event.id],
+                  );
+                readSection('register');
+              }}
+              portrait={setPortrait}
+              guide={guide}
+              still={reducedMotion}
+              map={() => setMapOpen(true)}
+              audio={audioOn}
+              sound={handleToggleAudio}
+              fail={failCastle}
+              lit={setLit}
+              paused={!gatesOpen || panel || mapOpen || !!openEvent}
+              orb={handleOrbCaught}
+              chat={handleMascotClick}
+            />
+          </Suspense>
+        </Recovery>
       )}
       {((reading && webglReady) || panel) && (
         <button
           className="backworld"
-          onClick={() => navigateToSection(destination)}
+          onClick={returnToCastle}
         >
           ← Return to castle
         </button>
@@ -812,9 +867,14 @@ export default function App() {
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
         <Portrait index={portrait} close={() => setPortrait(null)} />
         <SkyNav
-          go={(id) =>
-            id === 'register' ? readSection(id) : navigateToSection(id)
-          }
+          phone={phone}
+          go={(id) => {
+            if (id === 'register' || (phone && id !== 'great-hall')) {
+              readSection(id);
+            } else {
+              navigateToSection(id);
+            }
+          }}
           current={inCastle ? destination : activeSection}
           open={handleOpenEvent}
           configure={
@@ -880,7 +940,7 @@ export default function App() {
                       ?.close();
                     inCastle
                       ? programme(destination)
-                      : navigateToSection(destination);
+                      : returnToCastle();
                   }}
                 >
                   {inCastle
@@ -920,6 +980,10 @@ export default function App() {
         >
           {!inCastle && (
             <Hall
+              explore={() => {
+                if (phone) window.dispatchEvent(new Event('open-schedule'));
+                else navigateToSection('library');
+              }}
               go={navigateToSection}
               map={() => setMapOpen(true)}
               audio={audioOn}
@@ -948,8 +1012,9 @@ export default function App() {
                     Technical Event Grimoires
                   </h2>
                   <p className="mt-3 text-base leading-relaxed text-[#CFC3AE]">
-                    Hover to levitate each tome, or click to turn its parchment
-                    pages and inspect full rules and schedules.
+                    {phone
+                      ? 'Tap a book for rules, timings and venue.'
+                      : 'Hover to levitate each tome, or click to turn its parchment pages and inspect full rules and schedules.'}
                   </p>
                 </div>
 
@@ -1110,6 +1175,7 @@ export default function App() {
           )}
         {!inCastle &&
           gatesOpen &&
+          !phone &&
           guide !== 'Off' &&
           activeSection !== 'great-hall' &&
           activeSection !== 'register' &&
@@ -1130,6 +1196,7 @@ export default function App() {
 
         {/* Modals & Notifications */}
         <GrimoireModal
+          phone={phone}
           event={openEvent}
           isSelectedForReg={
             openEvent ? selectedForReg.includes(openEvent.id) : false

@@ -202,18 +202,11 @@ export class TourMotion {
             : this.up
               ? 'MOVING_UP'
               : 'MOVING_DOWN';
-    } else if (
-      this.gesture !== 'idle' &&
-      this.elapsed >= (this.gesture === 'point' ? 6 : 3.2)
-    )
+    } else if (this.gesture !== 'idle' && this.elapsed >= 3.2)
       this.act('idle');
     // Keep the chest towards the visitor through the reveal.
     const yaw =
-      this.gesture === 'point'
-        ? -0.52
-        : this.gesture === 'wave' || this.gesture === 'beckon'
-          ? -0.055
-          : -0.21;
+      this.gesture === 'wave' || this.gesture === 'beckon' ? -0.055 : -0.21;
     this.angles.set(0.05 * this.compression, yaw, 0, 'YXZ');
     actor.quaternion.slerp(this.heading.setFromEuler(this.angles), step);
     return moving && !this.travel;

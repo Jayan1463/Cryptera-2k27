@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   ChevronDown,
+  CalendarDays,
   ArrowRight,
   AudioLines,
   Compass,
@@ -49,12 +50,28 @@ const extra = [
   ['faq', 'FAQ'],
   ['settings', 'Experience settings'],
 ] as const;
+const phoneLinks = [
+  ['great-hall', 'Home'],
+  ['schedule', 'All events & schedule'],
+  ['library', 'Technical events'],
+  ['arena', 'Competitions'],
+  ['lab', 'Workshops'],
+  ['oracle', 'Event finder'],
+  ['owl-tower', 'Team & announcements'],
+  ['sponsors', 'Sponsors'],
+  ['contact', 'Contact'],
+  ['faq', 'FAQ'],
+  ['settings', 'Experience settings'],
+] as const;
+
 export function SkyNav({
+  phone,
   go,
   current,
   open,
   configure,
 }: {
+  phone: boolean;
   go: Travel;
   current: SectionId;
   open: (event: SymposiumEvent) => void;
@@ -63,8 +80,13 @@ export function SkyNav({
   const [panel, set] = useState('');
   useEffect(() => {
     const menu = () => visit('settings');
+    const schedule = () => visit('schedule');
     window.addEventListener('experience', menu);
-    return () => window.removeEventListener('experience', menu);
+    window.addEventListener('open-schedule', schedule);
+    return () => {
+      window.removeEventListener('experience', menu);
+      window.removeEventListener('open-schedule', schedule);
+    };
   }, []);
   const schedulePosition = useRef<number | null>(null);
   useEffect(() => {
@@ -75,7 +97,14 @@ export function SkyNav({
       set('schedule');
       dialog.current?.showModal();
       requestAnimationFrame(() => {
-        if (dialog.current) dialog.current.scrollTop = top;
+        if (!dialog.current) return;
+        dialog.current.scrollTop = top;
+        if (lastEvent.current)
+          dialog.current
+            .querySelector<HTMLElement>(
+              '[data-event="' + lastEvent.current + '"]',
+            )
+            ?.focus({ preventScroll: true });
       });
     }
     const clear = () => {
@@ -89,6 +118,8 @@ export function SkyNav({
     };
   }, []);
   const [query, search] = useState('');
+  const [category, filter] = useState('');
+  const lastEvent = useRef<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [scrolled, scroll] = useState(false);
   useEffect(() => {
@@ -116,7 +147,9 @@ export function SkyNav({
     ) {
       schedulePosition.current = null;
       search('');
+      filter('');
       set(id);
+      if (dialog.current) dialog.current.scrollTop = 0;
       dialog.current?.showModal();
     } else {
       dialog.current?.close();
@@ -126,10 +159,23 @@ export function SkyNav({
   return (
     <>
       <header className={'sky ' + (scrolled ? 'solid' : '')}>
-        <button className="brand" onClick={() => go('great-hall')}>
+        <button
+          className="brand"
+          aria-label={phone ? 'CRYPTERA 2K27 home' : undefined}
+          onClick={() => go('great-hall')}
+        >
           <img src="/cryptera.webp" width="52" height="52" alt="" />
           <span>CRYPTERA 2K27</span>
         </button>
+        {phone && (
+          <button
+            className="all-events"
+            aria-haspopup="dialog"
+            onClick={() => visit('schedule')}
+          >
+            <CalendarDays size={18} aria-hidden="true" /> All events
+          </button>
+        )}
         <nav aria-label="Primary">
           {links.map(([id, name]) => (
             <button
@@ -165,6 +211,7 @@ export function SkyNav({
       )}
       <dialog
         ref={dialog}
+        data-panel={panel}
         onClose={() => {
           if (location.hash === '#sponsors')
             history.replaceState(null, '', location.pathname + location.search);
@@ -189,7 +236,7 @@ export function SkyNav({
               {
                 contact: 'Contact',
                 sponsors: 'Sponsors',
-                schedule: 'Event schedule',
+                schedule: phone ? 'All events' : 'Event schedule',
                 faq: 'Common questions',
                 menu: 'The academy',
                 settings: 'Experience settings',
@@ -197,7 +244,7 @@ export function SkyNav({
             }
           </h2>
           {panel === 'menu' &&
-            [...links, ...extra].map(([id, name]) => (
+            (phone ? phoneLinks : [...links, ...extra]).map(([id, name]) => (
               <button
                 className="row menu-link"
                 key={name}
@@ -230,15 +277,34 @@ export function SkyNav({
           )}
           {panel === 'schedule' && (
             <>
-              <p>Provisional programme · IST · Rooms subject to change</p>
+              <p>
+                {phone
+                  ? 'Provisional schedule · Times in IST'
+                  : 'Provisional programme · IST · Rooms subject to change'}
+              </p>
+              {phone && (
+                <select
+                  aria-label="Event category"
+                  value={category}
+                  onChange={(e) => filter(e.target.value)}
+                >
+                  <option value="">All types</option>
+                  <option value="technical">Technical</option>
+                  <option value="competition">Competitions</option>
+                  <option value="workshop">Workshops</option>
+                </select>
+              )}
               <input
                 type="search"
-                placeholder="Search events, topics or rooms"
+                placeholder={
+                  phone ? 'Search events' : 'Search events, topics or rooms'
+                }
                 aria-label="Search schedule"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
               {[...SYMPOSIUM_EVENTS]
+                .filter((e) => !phone || !category || category === e.category)
                 .sort((a, b) =>
                   (a.date.slice(0, 6) + a.time).localeCompare(
                     b.date.slice(0, 6) + b.time,
@@ -253,8 +319,10 @@ export function SkyNav({
                 .map((e) => (
                   <button
                     key={e.id}
+                    data-event={e.id}
                     className="row event-link"
                     onClick={() => {
+                      lastEvent.current = phone ? e.id : null;
                       schedulePosition.current = dialog.current?.scrollTop ?? 0;
                       dialog.current?.close();
                       open(e);
@@ -263,13 +331,27 @@ export function SkyNav({
                     <span>
                       {e.title}
                       <small>
-                        {e.date} · {e.time} · {e.venue}
+                        {e.date} · {e.time}
+                        {phone ? <br /> : ' · '}
+                        {e.venue}
                       </small>
                     </span>
                     <ArrowRight size={16} />
                   </button>
                 ))}
-              <p className="empty">No matching events.</p>
+              <p className="empty">
+                No matching events.
+                {phone && (
+                  <button
+                    onClick={() => {
+                      search('');
+                      filter('');
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </p>
             </>
           )}
         </div>
@@ -278,6 +360,7 @@ export function SkyNav({
   );
 }
 export function Hall({
+  explore,
   go,
   map,
   audio,
@@ -285,6 +368,7 @@ export function Hall({
   intro,
   finish,
 }: {
+  explore: () => void;
   go: Travel;
   map: () => void;
   audio: boolean;
@@ -330,7 +414,7 @@ export function Hall({
           Coimbatore Institute of Technology
         </small>
         <div className="quests">
-          <button onClick={() => go('library')}>
+          <button onClick={explore}>
             <Compass size={20} />
             Explore Events
           </button>

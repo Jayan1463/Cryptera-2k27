@@ -109,7 +109,7 @@ export function PotionLabSection({
             })}
           </div>
 
-          <div className="lg:col-span-5 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#141720]/92 p-7">
+          <div className="bound-panel lg:col-span-5 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#141720]/92 p-7">
             {/* Animated cauldron SVG */}
             <div className="relative mx-auto flex h-44 w-full max-w-xs items-end justify-center overflow-hidden">
               {[0, 1, 2, 3, 4].map((idx) => (

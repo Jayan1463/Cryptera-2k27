@@ -3,11 +3,14 @@ import { paint } from './stone';
 import type { Assets } from './rooms';
 
 // Individual leather bindings use a single instanced draw across all stacks.
-function stacks(parent: T.Group, assets: Assets) {
+function stacks(parent: T.Group, assets: Assets, binding: T.Texture) {
   const map = paint(64, 256, (c) => {
     c.fillStyle = '#fff4da';
     c.fillRect(0, 0, 64, 256);
-    c.fillStyle = '#635847';
+    c.globalAlpha = 0.7;
+    c.drawImage(binding.image as HTMLImageElement, 0, 0, 44, 960, 0, 0, 64, 256);
+    c.globalAlpha = 1;
+    c.fillStyle = '#56341c';
     c.fillRect(6, 55, 52, 82);
     c.fillStyle = '#f6eab2';
     for (const y of [10, 16, 43, 48, 145, 150, 226, 239, 248])
@@ -80,8 +83,10 @@ export function fittings(
   parent: T.Group,
   assets: Assets,
   gold: T.Material,
+  binding: T.Texture,
+  vellum: T.Texture,
 ) {
-  if (i === 1) stacks(parent, assets);
+  if (i === 1) stacks(parent, assets, binding);
   if (i === 2) {
     const squares = new T.InstancedMesh(
       new T.BoxGeometry(1.06, 0.025, 1.06),
@@ -191,10 +196,20 @@ export function fittings(
           3,
         ),
       );
+      bird.setAttribute(
+        'uv',
+        new T.Float32BufferAttribute(
+          [
+            0.5, 0.04, 0.5, 0.95, 0.05, 0.87, 0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
+            0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
+          ],
+          2,
+        ),
+      );
       bird.computeVertexNormals();
       const letter = new T.Mesh(
         bird,
-        new T.MeshStandardMaterial({ color: '#fff2ca', side: T.DoubleSide }),
+        new T.MeshStandardMaterial({ map: vellum, side: T.DoubleSide }),
       );
       letter.position.set(
         3.4 * Math.sin(k * 1.36),

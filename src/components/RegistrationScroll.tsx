@@ -1,7 +1,7 @@
 import { Sigil, sigilId } from './Invitation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Feather, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { SYMPOSIUM_EVENTS } from '../data/symposiumData';
 import {
   validateRegistration,
@@ -153,10 +153,11 @@ export function RegistrationScroll({
 
   const quillYOffset: Record<string, number> = {
     fullName: 0,
-    email: 74,
-    college: 148,
-    phone: 222,
-    events: 300,
+    email: 0,
+    college: 84,
+    phone: 84,
+    year: 168,
+    events: 255,
   };
 
   return (
@@ -166,43 +167,6 @@ export function RegistrationScroll({
       className="relative border-t border-[#D4A853]/20 bg-[#0A0C12] py-24 sm:py-28"
     >
       <div className="mx-auto max-w-5xl px-6">
-        <div className="registration-title mb-8">
-          <img
-            src="/cryptera.webp"
-            width="104"
-            height="104"
-            alt="CRYPTERA 2K27"
-          />
-          <p className="text-xs font-medium tracking-[0.22em] text-[#D4A853]">
-            CHAPTER VI · THE INVITATION CHAMBER
-          </p>
-          <h2
-            id="register-heading"
-            className="font-display text-balance mt-2 text-3xl font-semibold text-[#F6ECDA] sm:text-4xl"
-          >
-            Symposium Registration
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-[#CFC3AE]">
-            {offline ? (
-              <>
-                Registration service unavailable.{' '}
-                <button
-                  className="underline"
-                  onClick={() => retry((n) => n + 1)}
-                >
-                  Retry connection
-                </button>
-              </>
-            ) : enabled === null ? (
-              'Checking registration availability…'
-            ) : enabled ? (
-              'One submission per email. Choose all your events before submitting.'
-            ) : (
-              'Registration is closed. You can prepare your details here. Nothing is submitted until intake opens.'
-            )}
-          </p>
-        </div>
-
         {/* Unrolled Parchment Form */}
         <motion.div
           initial={{ opacity: 0.92, y: 12 }}
@@ -211,278 +175,324 @@ export function RegistrationScroll({
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="parchment-surface relative overflow-hidden rounded-sm border-2 border-[#7C5A30]/80 p-7 sm:p-11"
         >
-          {/* Animated floating quill tracking active field */}
-          <motion.div
-            aria-hidden="true"
-            animate={{
-              y: quillYOffset[activeField] ?? 0,
-              rotate: [-6, -12, -6],
-            }}
-            transition={{
-              y: { type: 'spring', stiffness: 180, damping: 20 },
-              rotate: { duration: 2.2, repeat: 1, ease: 'easeInOut' },
-            }}
-            className="pointer-events-none absolute right-6 top-16 hidden text-[#5B3D1D]/65 md:block"
-          >
-            <Feather className="h-9 w-9" />
-          </motion.div>
-
-          <fieldset disabled={busy}>
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="space-y-6 md:pr-12"
+          <div className="registration-title mb-8">
+            <img
+              src="/cryptera.webp"
+              width="104"
+              height="104"
+              alt="CRYPTERA 2K27"
+            />
+            <p className="text-xs font-medium tracking-[0.22em] text-[#D4A853]">
+              CHAPTER VI · THE INVITATION CHAMBER
+            </p>
+            <h2
+              id="register-heading"
+              className="font-display text-balance mt-2 text-3xl font-semibold text-[#F6ECDA] sm:text-4xl"
             >
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="reg-fullname"
-                    className="block text-xs font-semibold text-[#3C2917]"
+              Symposium Registration
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-[#CFC3AE]">
+              {offline ? (
+                <>
+                  Registration service unavailable.{' '}
+                  <button
+                    className="underline"
+                    onClick={() => retry((n) => n + 1)}
                   >
-                    Full Name *
-                  </label>
-                  <input
-                    id="reg-fullname"
-                    autoComplete="name"
-                    type="text"
-                    required
-                    value={fullName}
-                    onFocus={() => setActiveField('fullName')}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (errors.fullName)
-                        setErrors((prev) => ({ ...prev, fullName: undefined }));
-                    }}
-                    placeholder="Aarav Krishnan"
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  />
-                  {errors.fullName && (
-                    <p
-                      role="alert"
-                      className="mt-1 text-xs font-medium text-[#8B2635]"
+                    Retry connection
+                  </button>
+                </>
+              ) : enabled === null ? (
+                'Checking registration availability…'
+              ) : enabled ? (
+                'One submission per email. Choose all your events before submitting.'
+              ) : (
+                'Registration is closed. You can prepare your details here. Nothing is submitted until intake opens.'
+              )}
+            </p>
+          </div>
+
+          <div className="relative">
+            {/* Animated floating quill tracking active field */}
+            <motion.div
+              aria-hidden="true"
+              animate={{
+                y: quillYOffset[activeField] ?? 0,
+                rotate: [16, 12, 16],
+              }}
+              transition={{
+                y: { type: 'spring', stiffness: 180, damping: 20 },
+                rotate: { duration: 2.2, repeat: 1, ease: 'easeInOut' },
+              }}
+              className="ledger-quill pointer-events-none absolute hidden md:block"
+            >
+              <img src="/quill.webp" alt="" width="112" height="168" />
+            </motion.div>
+
+            <fieldset disabled={busy}>
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="space-y-6 md:pr-12"
+              >
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="reg-fullname"
+                      className="block text-xs font-semibold text-[#3C2917]"
                     >
-                      {errors.fullName}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-email"
-                    className="block text-xs font-semibold text-[#3C2917]"
-                  >
-                    College Email *
-                  </label>
-                  <input
-                    id="reg-email"
-                    autoComplete="email"
-                    type="email"
-                    required
-                    value={email}
-                    onFocus={() => setActiveField('email')}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email)
-                        setErrors((prev) => ({ ...prev, email: undefined }));
-                    }}
-                    placeholder="aarav@college.edu"
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  />
-                  {errors.email && (
-                    <p
-                      role="alert"
-                      className="mt-1 text-xs font-medium text-[#8B2635]"
-                    >
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-college"
-                    className="block text-xs font-semibold text-[#3C2917]"
-                  >
-                    College / Institution *
-                  </label>
-                  <input
-                    id="reg-college"
-                    type="text"
-                    required
-                    value={college}
-                    onFocus={() => setActiveField('college')}
-                    onChange={(e) => {
-                      setCollege(e.target.value);
-                      if (errors.college)
-                        setErrors((prev) => ({ ...prev, college: undefined }));
-                    }}
-                    placeholder="Your institution"
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  />
-                  {errors.college && (
-                    <p
-                      role="alert"
-                      className="mt-1 text-xs font-medium text-[#8B2635]"
-                    >
-                      {errors.college}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-phone"
-                    className="block text-xs font-semibold text-[#3C2917]"
-                  >
-                    Contact Number *
-                  </label>
-                  <input
-                    id="reg-phone"
-                    autoComplete="tel"
-                    type="tel"
-                    required
-                    value={phone}
-                    onFocus={() => setActiveField('phone')}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (errors.phone)
-                        setErrors((prev) => ({ ...prev, phone: undefined }));
-                    }}
-                    placeholder="9876543210"
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  />
-                  {errors.phone && (
-                    <p
-                      role="alert"
-                      className="mt-1 text-xs font-medium text-[#8B2635]"
-                    >
-                      {errors.phone}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-year"
-                    className="block text-xs font-semibold text-[#3C2917]"
-                  >
-                    Year of Study *
-                  </label>
-                  <select
-                    id="reg-year"
-                    value={yearOfStudy}
-                    onChange={(e) => setYearOfStudy(e.target.value)}
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  >
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                    <option value="Postgraduate">Postgraduate</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-team"
-                    className="block text-xs font-semibold text-[#3C2917]"
-                  >
-                    Team Name (Optional)
-                  </label>
-                  <input
-                    id="reg-team"
-                    type="text"
-                    value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)}
-                    placeholder="Order of Null"
-                    className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
-                  />
-                </div>
-              </div>
-
-              <fieldset onFocus={() => setActiveField('events')}>
-                <legend className="text-xs font-semibold text-[#3C2917]">
-                  Select Events &amp; Workshops * ({selectedEventIds.length}{' '}
-                  selected)
-                </legend>
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {SYMPOSIUM_EVENTS.map((ev) => {
-                    const checked = selectedEventIds.includes(ev.id);
-                    return (
-                      <label
-                        key={ev.id}
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-sm border p-3 text-xs transition-colors ${
-                          checked
-                            ? 'border-[#8B2635] bg-[#FFF8EB] text-[#22150B]'
-                            : 'border-[#8C6A3D]/35 bg-[#F2E5CB]/70 text-[#453220] hover:border-[#8C6A3D]/70'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            onToggleEvent(ev.id);
-                            if (errors.selectedEventIds) {
-                              setErrors((prev) => ({
-                                ...prev,
-                                selectedEventIds: undefined,
-                              }));
-                            }
-                          }}
-                          className="mt-0.5 accent-[#8B2635]"
-                        />
-                        <span className="min-w-0">
-                          <span className="block font-semibold">
-                            {ev.title}
-                          </span>
-                          <span className="block text-[11px] text-[#6A5031]">
-                            {ev.date} · {ev.prizePool}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {errors.selectedEventIds && (
-                  <p
-                    role="alert"
-                    className="mt-2 text-xs font-medium text-[#8B2635]"
-                  >
-                    {errors.selectedEventIds}
-                  </p>
-                )}
-              </fieldset>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#8C6A3D]/30 pt-6">
-                <p className="text-xs text-[#5E4527]">
-                  <label>
+                      Full Name *
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => agree(e.target.checked)}
-                    />{' '}
-                    I agree to CIT storing my details to administer this
-                    symposium.
-                  </label>
-                </p>
-                <EnchantedButton
-                  variant="brass"
-                  size="lg"
-                  type="submit"
-                  disabled={!enabled || busy || !consent}
-                >
-                  {!enabled
-                    ? enabled === null
-                      ? 'Unavailable'
-                      : 'Registration closed'
-                    : busy
-                      ? 'Submitting…'
-                      : 'Submit registration'}
-                </EnchantedButton>
-              </div>
-            </form>
-          </fieldset>
+                      id="reg-fullname"
+                      autoComplete="name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onFocus={() => setActiveField('fullName')}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        if (errors.fullName)
+                          setErrors((prev) => ({
+                            ...prev,
+                            fullName: undefined,
+                          }));
+                      }}
+                      placeholder="Aarav Krishnan"
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    />
+                    {errors.fullName && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#8B2635]"
+                      >
+                        {errors.fullName}
+                      </p>
+                    )}
+                  </div>
 
+                  <div>
+                    <label
+                      htmlFor="reg-email"
+                      className="block text-xs font-semibold text-[#3C2917]"
+                    >
+                      College Email *
+                    </label>
+                    <input
+                      id="reg-email"
+                      autoComplete="email"
+                      type="email"
+                      required
+                      value={email}
+                      onFocus={() => setActiveField('email')}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (errors.email)
+                          setErrors((prev) => ({ ...prev, email: undefined }));
+                      }}
+                      placeholder="aarav@college.edu"
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    />
+                    {errors.email && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#8B2635]"
+                      >
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-college"
+                      className="block text-xs font-semibold text-[#3C2917]"
+                    >
+                      College / Institution *
+                    </label>
+                    <input
+                      id="reg-college"
+                      type="text"
+                      required
+                      value={college}
+                      onFocus={() => setActiveField('college')}
+                      onChange={(e) => {
+                        setCollege(e.target.value);
+                        if (errors.college)
+                          setErrors((prev) => ({
+                            ...prev,
+                            college: undefined,
+                          }));
+                      }}
+                      placeholder="Your institution"
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    />
+                    {errors.college && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#8B2635]"
+                      >
+                        {errors.college}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-phone"
+                      className="block text-xs font-semibold text-[#3C2917]"
+                    >
+                      Contact Number *
+                    </label>
+                    <input
+                      id="reg-phone"
+                      autoComplete="tel"
+                      type="tel"
+                      required
+                      value={phone}
+                      onFocus={() => setActiveField('phone')}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (errors.phone)
+                          setErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
+                      placeholder="9876543210"
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    />
+                    {errors.phone && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#8B2635]"
+                      >
+                        {errors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-year"
+                      className="block text-xs font-semibold text-[#3C2917]"
+                    >
+                      Year of Study *
+                    </label>
+                    <select
+                      id="reg-year"
+                      onFocus={() => setActiveField('year')}
+                      value={yearOfStudy}
+                      onChange={(e) => setYearOfStudy(e.target.value)}
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    >
+                      <option value="1st Year">1st Year</option>
+                      <option value="2nd Year">2nd Year</option>
+                      <option value="3rd Year">3rd Year</option>
+                      <option value="4th Year">4th Year</option>
+                      <option value="Postgraduate">Postgraduate</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-team"
+                      className="block text-xs font-semibold text-[#3C2917]"
+                    >
+                      Team Name (Optional)
+                    </label>
+                    <input
+                      id="reg-team"
+                      onFocus={() => setActiveField('year')}
+                      type="text"
+                      value={teamName}
+                      onChange={(e) => setTeamName(e.target.value)}
+                      placeholder="Order of Null"
+                      className="mt-1.5 w-full rounded-sm border border-[#8C6A3D]/55 bg-[#FBF5E8] px-3.5 py-2.5 text-sm text-[#24170C] placeholder:text-[#695334] focus:border-[#7B202C] focus:outline-none focus:ring-2 focus:ring-[#7B202C]/25"
+                    />
+                  </div>
+                </div>
+
+                <fieldset onFocus={() => setActiveField('events')}>
+                  <legend className="text-xs font-semibold text-[#3C2917]">
+                    Select Events &amp; Workshops * ({selectedEventIds.length}{' '}
+                    selected)
+                  </legend>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {SYMPOSIUM_EVENTS.map((ev) => {
+                      const checked = selectedEventIds.includes(ev.id);
+                      return (
+                        <label
+                          key={ev.id}
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-sm border p-3 text-xs transition-colors ${
+                            checked
+                              ? 'border-[#8B2635] bg-[#FFF8EB] text-[#22150B]'
+                              : 'border-[#8C6A3D]/35 bg-[#F2E5CB]/70 text-[#453220] hover:border-[#8C6A3D]/70'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              onToggleEvent(ev.id);
+                              if (errors.selectedEventIds) {
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  selectedEventIds: undefined,
+                                }));
+                              }
+                            }}
+                            className="mt-0.5 accent-[#8B2635]"
+                          />
+                          <span className="min-w-0">
+                            <span className="block font-semibold">
+                              {ev.title}
+                            </span>
+                            <span className="block text-[11px] text-[#6A5031]">
+                              {ev.date} · {ev.prizePool}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {errors.selectedEventIds && (
+                    <p
+                      role="alert"
+                      className="mt-2 text-xs font-medium text-[#8B2635]"
+                    >
+                      {errors.selectedEventIds}
+                    </p>
+                  )}
+                </fieldset>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#8C6A3D]/30 pt-6">
+                  <p className="text-xs text-[#5E4527]">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => agree(e.target.checked)}
+                      />{' '}
+                      I agree to CIT storing my details to administer this
+                      symposium.
+                    </label>
+                  </p>
+                  <EnchantedButton
+                    variant="brass"
+                    size="lg"
+                    type="submit"
+                    disabled={!enabled || busy || !consent}
+                  >
+                    {!enabled
+                      ? enabled === null
+                        ? 'Unavailable'
+                        : 'Registration closed'
+                      : busy
+                        ? 'Submitting…'
+                        : 'Submit registration'}
+                  </EnchantedButton>
+                </div>
+              </form>
+            </fieldset>
+          </div>
           {failure && (
             <p role="alert" className="text-red-950">
               {failure}

@@ -1,4 +1,4 @@
-// Procedural Web Audio API sound design (zero external audio files / 404s).
+// One looping soundtrack and a separate mixer channel for interactive effects.
 
 class AcademyAudioEngine {
   private ctx: AudioContext | null = null;
@@ -29,20 +29,38 @@ class AcademyAudioEngine {
       this[key]?.gain.setTargetAtTime(v / 100, this.ctx.currentTime, 0.08);
   }
   private bed?: GainNode;
-  private ambience?: OscillatorNode;
-  private chamber = 0;
   private reading = false;
-  room(index: number, reading: boolean) {
-    this.chamber = Math.max(0, index);
+  private track?: AudioBufferSourceNode;
+  private loading = false;
+
+  setReading(reading: boolean) {
     this.reading = reading;
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.bed?.gain.setTargetAtTime(reading ? 0.36 : 1, t, 0.65);
-    this.ambience?.frequency.setTargetAtTime(
-      [110, 82.41, 73.42, 98, 130.81, 87.31, 164.81][this.chamber] ?? 110,
-      t,
-      0.5,
-    );
+    if (this.ctx)
+      this.bed?.gain.setTargetAtTime(
+        reading ? 0.36 : 1,
+        this.ctx.currentTime,
+        0.65,
+      );
+  }
+
+  private async startMusic(c: AudioContext) {
+    if (this.loading || this.track) return;
+    this.loading = true;
+    try {
+      const response = await fetch('/academy-theme-cut.mp3');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const buffer = await c.decodeAudioData(await response.arrayBuffer());
+      const track = c.createBufferSource();
+      track.buffer = buffer;
+      track.loop = true;
+      track.connect(this.bed!);
+      track.start();
+      this.track = track;
+    } catch (error) {
+      console.error('Unable to play the academy soundtrack', error);
+    } finally {
+      this.loading = false;
+    }
   }
   private enabled = false;
   private suspendTimer = 0;
@@ -59,7 +77,8 @@ class AcademyAudioEngine {
         if (!this.enabled) void this.ctx?.suspend();
       }, 500);
     if (next) {
-      this.ensureContext();
+      const ctx = this.ensureContext();
+      if (ctx) void this.startMusic(ctx);
     }
     if (this.ctx) {
       this.master?.gain.setTargetAtTime(
@@ -90,86 +109,7 @@ class AcademyAudioEngine {
         this.master.gain.value = 0;
         this.bed = c.createGain();
         this.bed.connect(this.music);
-        // Original six-beat miniature. Overlapping string envelopes sustain the harmony.
-        const strings = c.createPeriodicWave(
-          new Float32Array(6),
-          new Float32Array([0, 1, 0.38, 0.24, 0.14, 0.065]),
-        );
-        const voice = (
-          note: number,
-          start: number,
-          duration: number,
-          lead = false,
-        ) => {
-          const osc = c.createOscillator(),
-            gain = c.createGain();
-          if (!lead) osc.setPeriodicWave(strings);
-          osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(
-            lead ? 0.068 : 0.034,
-            start + (lead ? 0.035 : 0.85),
-          );
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-          osc.connect(gain).connect(this.bed!);
-          if (lead) {
-            const bell = c.createOscillator(),
-              ring = c.createGain();
-            bell.frequency.value = osc.frequency.value * 3.01;
-            ring.gain.setValueAtTime(0.012, start);
-            ring.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
-            bell.connect(ring).connect(this.bed!);
-            bell.start(start);
-            bell.stop(start + 0.66);
-          }
-          osc.start(start);
-          osc.stop(start + duration);
-        };
-        const score = [
-          [45, 52, 60, 76, 81, 83, 84],
-          [41, 48, 57, 81, 76, 72, 77],
-          [38, 45, 53, 74, 77, 81, 88],
-          [40, 47, 56, 83, 80, 76, 71],
-          [45, 52, 60, 72, 76, 79, 83],
-          [48, 55, 64, 88, 86, 84, 79],
-          [43, 50, 59, 83, 86, 81, 79],
-          [38, 45, 53, 77, 81, 84, 88],
-          [41, 48, 57, 89, 88, 84, 81],
-          [36, 43, 52, 79, 76, 72, 74],
-          [40, 47, 56, 76, 80, 83, 86],
-          [45, 52, 60, 84, 83, 81, 76],
-        ];
-        let next = c.currentTime + 0.1,
-          bar = 0;
-        const schedule = () => {
-          if (!this.enabled || document.hidden || next > c.currentTime + 0.5)
-            return;
-          next = Math.max(next, c.currentTime);
-          score[bar++ % score.length].forEach((n, i) =>
-            i < 3
-              ? voice(n, next, 6)
-              : voice(n, next + [0, 0.96, 1.44, 2.4][i - 3], 2.2, true),
-          );
-          next += 3.84;
-        };
-        schedule();
-        window.setInterval(schedule, 300);
-        for (const f of [110, 164.81]) {
-          const o = c.createOscillator(),
-            a = c.createGain(),
-            lfo = c.createOscillator(),
-            depth = c.createGain();
-          o.frequency.value = f;
-          a.gain.value = 0.024;
-          depth.gain.value = 0.022;
-          lfo.frequency.value = f / 3300;
-          lfo.connect(depth).connect(a.gain);
-          o.connect(a).connect(this.bed);
-          if (f === 110) this.ambience = o;
-          o.start();
-          lfo.start();
-        }
-        this.room(this.chamber, this.reading);
+        this.bed.gain.value = this.reading ? 0.36 : 1;
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {

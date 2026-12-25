@@ -145,6 +145,11 @@ function relief() {
 }
 export function structure() {
   const batches: Record<string, T.BufferGeometry[]> = {};
+  // Each bay needs its own transformed vertices, but the profiles are identical.
+  const pier = relief();
+  const ribs = new Map<string, T.TubeGeometry>();
+  const copyProfile = (profile: T.BufferGeometry) =>
+    new T.BufferGeometry().copy(profile);
   const emit = (
     type: string,
     g: T.BufferGeometry,
@@ -152,17 +157,18 @@ export function structure() {
     y = 0,
     z = 0,
     angle = 0,
+    curved = false,
   ) => {
     g.rotateY(angle).translate(x, y, z);
     if (type === 'rock' || type === 'tile') {
       const { position: p, uv, normal: n } = g.attributes;
-      const col = [];
+      const col = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) {
         const X = p.getX(i),
           Y = p.getY(i),
           Z = p.getZ(i);
         const floor = Math.abs(n.getY(i)) > 0.75;
-        if (g.type !== 'LatheGeometry' && g.type !== 'TubeGeometry')
+        if (!curved)
           uv.setXY(
             i,
             (Math.abs(n.getX(i)) > 0.7 ? Z : X) / 3,
@@ -172,9 +178,9 @@ export function structure() {
         const edge = Math.max(0.21, 1 - Math.abs(X) * 0.085),
           occlusion = Math.min(1, 0.48 + Y * 0.34);
         const light = edge * occlusion * (floor ? 1.55 : 1);
-        col.push(light, light, light);
+        col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = light;
       }
-      g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      g.setAttribute('color', new T.BufferAttribute(col, 3));
     }
     // Every source primitive is indexed. Preserve shared vertices through
     // the merge so crossing a doorway doesn't shade each corner six times.
@@ -214,13 +220,19 @@ export function structure() {
     material = 'rock',
   ) {
     for (const s of [-1, 1]) {
-      const curve = new T.CubicBezierCurve3(
-        new T.Vector3(s * width, 0, 0),
-        new T.Vector3(s * width, height * 0.44, 0),
-        new T.Vector3(s * width * 0.56, height * 0.8, 0),
-        new T.Vector3(0, height, 0),
-      );
-      emit(material, new T.TubeGeometry(curve, 18, r, 8), x, y, z, turn);
+      const key = [s, width, height, r].join(',');
+      let tube = ribs.get(key);
+      if (!tube) {
+        const curve = new T.CubicBezierCurve3(
+          new T.Vector3(s * width, 0, 0),
+          new T.Vector3(s * width, height * 0.44, 0),
+          new T.Vector3(s * width * 0.56, height * 0.8, 0),
+          new T.Vector3(0, height, 0),
+        );
+        tube = new T.TubeGeometry(curve, 18, r, 8);
+        ribs.set(key, tube);
+      }
+      emit(material, copyProfile(tube), x, y, z, turn, true);
     }
   }
   stone(0, -0.21, 1, 14, 0.42, 22, 'tile');
@@ -230,9 +242,9 @@ export function structure() {
     for (const y of [0.3, 0.55, 5.8, 6, 10.9])
       stone(s * 6.52, y, 0, 0.38, 0.18, 24);
     for (const z of [-11, -5, 1, 7, 13]) {
-      emit('rock', relief(), s * 5, 0, z);
+      emit('rock', copyProfile(pier), s * 5, 0, z, 0, true);
       for (const offset of [-0.38, 0.38])
-        emit('rock', relief().scale(0.39, 1, 0.39), s * 5 + offset, 0, z);
+        emit('rock', copyProfile(pier).scale(0.39, 1, 0.39), s * 5 + offset, 0, z, 0, true);
       for (const h of [0.64, 5.46, 6.1])
         emit(
           'gold',
@@ -290,7 +302,7 @@ export function structure() {
   for (const s of [-1, 1]) {
     stone(s * 4.13, 6, -11.96, 5.55, 12, 0.3);
     for (const d of [1.55, 1.83, 2.13])
-      emit('rock', relief().scale(0.44, 0.68, 0.44), s * d, rise, -11.64);
+      emit('rock', copyProfile(pier).scale(0.44, 0.68, 0.44), s * d, rise, -11.64, 0, true);
   }
   rib(0, 4.7, -11.62, 2.16, 2.05, 0.22);
   stone(0, 9.02, -11.96, 2.8, 6, 0.31);

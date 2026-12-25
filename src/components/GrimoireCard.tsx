@@ -1,7 +1,7 @@
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useState, type MouseEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Feather, KeyRound, PenTool, Bookmark, Check, X } from 'lucide-react';
+import { ArrowLeft, Sparkles, Feather, KeyRound, PenTool, Bookmark, Check, X } from 'lucide-react';
 import { HOUSES, type SymposiumEvent } from '../data/symposiumData';
 import { EnchantedButton } from './EnchantedButton';
 
@@ -48,20 +48,20 @@ export function GrimoireCard({
   const cardShapeStyle =
     event.category === 'competition'
       ? {
-          background: `radial-gradient(ellipse at 50% 0%, ${event.accentColor}26 0%, transparent 62%), linear-gradient(165deg, #1E1B20 0%, #0E0F14 82%)`,
+          background: `radial-gradient(ellipse at 50% 0%, ${event.accentColor}26 0%, transparent 62%), linear-gradient(165deg, #1E1B20 0%, #0E0F14 82%), url(/binding.webp) center/100% 100%`,
           boxShadow: tilt.hover
             ? `0 24px 48px rgba(0,0,0,0.68), inset 0 2px 0 ${event.accentColor}AA`
             : '0 12px 28px rgba(0,0,0,0.5), inset 0 2px 0 rgba(212,168,83,0.34)',
         }
       : event.category === 'workshop'
         ? {
-            background: `linear-gradient(155deg, ${event.bookTone} 0%, #141715 76%)`,
+            background: `linear-gradient(155deg, ${event.bookTone} 0%, #141715 76%), url(/binding.webp) center/100% 100%`,
             boxShadow: tilt.hover
               ? '0 22px 44px rgba(0,0,0,0.62), inset 0 4px 0 rgba(212,168,83,0.45), inset 0 -4px 0 rgba(212,168,83,0.45)'
               : '0 10px 26px rgba(0,0,0,0.45), inset 0 3px 0 rgba(212,168,83,0.28), inset 0 -3px 0 rgba(212,168,83,0.28)',
           }
         : {
-            background: `linear-gradient(155deg, ${event.bookTone} 0%, #101218 75%)`,
+            background: `linear-gradient(155deg, ${event.bookTone} 0%, #101218 75%), url(/binding.webp) center/100% 100%`,
             boxShadow: tilt.hover
               ? '0 22px 44px rgba(0,0,0,0.62), inset 6px 0 0 rgba(212,168,83,0.52)'
               : '0 10px 26px rgba(0,0,0,0.45), inset 4px 0 0 rgba(212,168,83,0.32)',
@@ -181,6 +181,7 @@ export function GrimoireCard({
 }
 
 interface GrimoireModalProps {
+  phone: boolean;
   event: SymposiumEvent | null;
   isSelectedForReg: boolean;
   onClose: () => void;
@@ -189,6 +190,7 @@ interface GrimoireModalProps {
 }
 
 export function GrimoireModal({
+  phone,
   event,
   isSelectedForReg,
   onClose,
@@ -206,31 +208,46 @@ export function GrimoireModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="grimoire-dialog-title"
-          initial={{ opacity: 0 }}
+          initial={phone ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: phone ? 0.15 : 0.2 }}
           onClick={onClose}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#06070B]/82 p-4 sm:p-6"
         >
           {/* Open book two-page parchment spread */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, rotateY: -22 }}
-            animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-            exit={{ opacity: 0, scale: 0.94, rotateY: 16 }}
-            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            initial={phone ? { opacity: 0, y: 14 } : { opacity: 0, scale: 0.9, rotateY: -22 }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
+            exit={phone ? { y: 8 } : { opacity: 0, scale: 0.94, rotateY: 16 }}
+            transition={{ duration: phone ? 0.2 : 0.42, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
             style={{ transformOrigin: 'center center' }}
-            className="parchment-surface relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-sm border-4 border-[#2B1F16] md:grid-cols-2"
+            className="parchment-surface relative grid max-h-[calc(100dvh-2rem)] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-sm border-4 border-[#2B1F16] md:grid-cols-2"
           >
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close grimoire"
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-sm border border-[#7C5A30]/40 bg-[#F3E7CE] text-[#3A2715] hover:bg-[#E7D3AC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E24] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            {phone ? (
+              <header className="grimoire-bookmark">
+                <button
+                  type="button"
+                  className="enchanted-action"
+                  onClick={onClose}
+                  aria-label="Back to previous view"
+                >
+                  <ArrowLeft size={17} aria-hidden="true" />
+                  Back
+                </button>
+                <Sparkles size={17} aria-hidden="true" />
+              </header>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close grimoire"
+                className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-sm border border-[#7C5A30]/40 bg-[#F3E7CE] text-[#3A2715] hover:bg-[#E7D3AC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E24] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
 
             {/* Left Page */}
             <div className="flex flex-col justify-between border-b border-[#8C6A3D]/30 p-7 sm:p-9 md:border-b-0 md:border-r md:shadow-[inset_-14px_0_24px_rgba(92,58,22,0.16)]">

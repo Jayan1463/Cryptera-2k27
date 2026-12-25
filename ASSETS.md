@@ -26,7 +26,7 @@ The following assets are covered by [CC0 1.0](https://polyhaven.com/license). No
 
 The vault profiles, tracery, staircase, glass, flags, shelf bindings, alchemical vessels, orrery and folding covers are built in code. The portrait room has role emblems only. No authorised portrait photographs were supplied. The crest, winged collectible and Web Audio synthesizer are inherited project code. No film footage, franchise models or commercial soundtrack were added.
 
-The headings use [Almendra SC](https://fontsource.org/fonts/almendra-sc) and the body uses Lora. Both Latin WOFF2 files are self-hosted under SIL OFL 1.1 and weigh 11,480 and 21,148 bytes respectively. Timers use the system monospace face. The supplied CRYPTERA artwork is served as public/cryptera.webp with public/hood.png as the favicon. See qa/branding/REPORT.md for the cutout and export details. Keep public/licenses including the Lucide ISC and MIT notices. GSAP uses its [standard no-charge licence](https://gsap.com/standard-license/).
+[Almendra SC](https://fontsource.org/fonts/almendra-sc) and [Almendra](https://fontsource.org/fonts/almendra) are self-hosted as Latin WOFF2 files under SIL OFL 1.1. The supplied CRYPTERA artwork is served as public/cryptera.webp with public/hood.png as the favicon. See qa/branding/REPORT.md for the cutout and export details. Keep public/licenses including the Lucide ISC and MIT notices. GSAP uses its [standard no-charge licence](https://gsap.com/standard-license/).
 
 ## Rebuilding processed media
 

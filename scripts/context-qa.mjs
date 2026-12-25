@@ -57,12 +57,11 @@ try {
   console.log('filtered schedule return OK');
   await esc();
   await click('Events');
-  await p.waitForFunction(
-    () => document.documentElement.dataset.pose === 'point',
-  );
-  await p.waitForTimeout(1500);
-  await p.screenshot({ path: 'qa/refinement/point.jpg' });
-  console.log('point OK');
+  await p.locator('body[data-section=library] .inscription:not(.moving)').waitFor();
+  await p.locator('.tomes button').first().focus();
+  await p.waitForTimeout(4200);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.pose), 'idle');
+  console.log('Library guide remains idle');
 } finally {
   await browser.close();
 }

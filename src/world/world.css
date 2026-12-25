@@ -2,7 +2,8 @@
   position: fixed;
   inset: 0;
   isolation: isolate;
-  background: linear-gradient(#040919bf, #08132c66 52%, #030715f5),
+  background:
+    linear-gradient(#040919bf, #08132c66 52%, #030715f5),
     #100b08 url(/academy.jpg) center/cover;
   color: #fff1d4;
   overflow: hidden;
@@ -140,29 +141,6 @@
   text-transform: uppercase;
   min-height: 52px;
   color: #ffebc9;
-}
-.commands .begin {
-  background: linear-gradient(115deg, #c69450, #f4daa0, #c59046);
-  outline: 1px solid #65411a;
-  outline-offset: -5px;
-  padding: 0 26px;
-  color: #170f06;
-  transition: 0.3s;
-  clip-path: polygon(
-    0 8px,
-    8px 0,
-    calc(100% - 8px) 0,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    0 calc(100% - 8px)
-  );
-}
-.commands .begin:hover,
-.commands .begin:focus-visible {
-  filter: brightness(1.22);
-  translate: 0 -3px;
 }
 .deck {
   justify-content: space-between;
@@ -479,5 +457,320 @@ body:has(.journey3d) .sky {
   }
   .journey3d:has(.room-title) .inscription {
     bottom: 15%;
+  }
+}
+
+/* Text and controls use a separate contrast layer from the changing room lights. */
+.journey3d .veil {
+  background:
+    linear-gradient(
+      90deg,
+      #070810f7,
+      #070810db 24%,
+      #070810b3 34%,
+      transparent 49%
+    ),
+    linear-gradient(
+      0deg,
+      #05060df7,
+      #05060da8 12%,
+      transparent 28%,
+      transparent 76%,
+      #05060dd9
+    );
+}
+.journey3d .veil.transit,
+.journey3d.roaming .veil {
+  opacity: 1;
+  background: linear-gradient(0deg, #060711f2, transparent 22%);
+}
+.journey3d .inscription {
+  text-shadow:
+    0 2px 5px #050407,
+    0 0 12px #050407b3;
+}
+.journey3d .inscription h1.room-title {
+  background: none;
+  filter: none;
+  color: #ffebbc;
+  font: 400 min(4.3vw, 8vh)/1.12 var(--font-display);
+  text-transform: none;
+  letter-spacing: -0.025em;
+  margin-top: 2vh;
+}
+.journey3d .inscription .rubric,
+.journey3d .deck,
+.journey3d .deck .directions,
+.journey3d .roam,
+.journey3d .walkhelp {
+  font: 600 clamp(13px, 1vw, 16px)/1.4 var(--font-body);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: #fff1d2;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 7px #000;
+}
+.journey3d .inscription .rubric {
+  color: #ffdc94;
+  letter-spacing: 0.055em;
+}
+.journey3d .inscription .tomes button {
+  font: 600 clamp(17px, 1.34vw, 23px)/1.38 var(--font-body);
+  color: #fff9eb;
+  text-align: left;
+  gap: 0.65em;
+  text-shadow: inherit;
+}
+.journey3d
+  .inscription
+  .tomes
+  button:is(:hover, :focus-visible) {
+  color: #ffda87;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.tomes button small {
+  font: 500 13px var(--font-body);
+  color: #ffdda0;
+  white-space: nowrap;
+}
+.journey3d .roam {
+  background: #080911d9;
+  padding-inline: 12px;
+  border-radius: 4px;
+}
+.cover-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cover-labels > div {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 300px;
+  height: 440px;
+  transform-origin: 0 0;
+  text-align: center;
+  text-shadow: 0 2px 5px #160800;
+  color: #fff7dc;
+}
+/* The leather spine is wider than the outer trim. Center on the inner frame. */
+.cover-labels strong,
+.cover-labels small {
+  position: absolute;
+  left: 16%;
+  width: 72%;
+  display: block;
+  font:
+    700 32px/1.18 var(--font-body);
+}
+.cover-labels strong {
+  top: 36%;
+}
+.cover-labels strong span {
+  display: block;
+}
+.cover-labels small {
+  top: 72%;
+  color: #ffe1a0;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+}
+.cover-labels .compact strong {
+  display: none;
+}
+.cover-labels .compact small {
+  top: 48%;
+  font-size: 42px;
+  letter-spacing: 0;
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .veil {
+    background: linear-gradient(
+      #060915aa,
+      transparent 25%,
+      transparent 41%,
+      #0609149e 51%,
+      #060914ed 67%,
+      #060914 94%
+    );
+  }
+  .journey3d .inscription::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -42px -6vw -24px;
+    background: linear-gradient(
+      transparent,
+      #070813bd 21%,
+      #0708139c 84%,
+      transparent
+    );
+  }
+  .journey3d .inscription h1.room-title {
+    font-size: clamp(25px, 7vw, 42px);
+    margin-top: 8px;
+    max-width: none;
+  }
+  .journey3d .inscription .tomes button {
+    font-size: 16px;
+    padding-block: 7px;
+  }
+  .journey3d .inscription .rubric {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .journey3d .deck {
+    font-size: 13px;
+  }
+  .journey3d .commands button {
+    font-size: 14px;
+  }
+  .journey3d .commands {
+    gap: 8px;
+  }
+  .journey3d:has(.room-title) .roam:not([aria-pressed='true']) {
+    font-size: 13px;
+  }
+  .journey3d .inscription .tomes small {
+    font-size: 12px;
+  }
+  .journey3d .speech {
+    font-size: 14px;
+    top: 34%;
+    background: #090a13f5;
+  }
+}
+@media (max-width: 360px) {
+  .journey3d .inscription .tomes button {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .journey3d .commands button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .journey3d .deck {
+    font-size: 12px;
+  }
+  .journey3d .deck button {
+    min-width: 31px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey3d .inscription .tomes button {
+    font-size: 15px;
+    padding-block: 3px;
+  }
+  .journey3d .inscription h1.room-title {
+    margin-top: 0;
+    max-width: none;
+    font-size: clamp(22px, 3.4vw, 32px);
+  }
+  .journey3d .inscription {
+    top: 56%;
+  }
+}
+
+@media (min-aspect-ratio: 95/100) and (max-aspect-ratio: 145/100) {
+  .journey3d .inscription:not(:has(.edition)) {
+    max-width: 34vw;
+    left: 4%;
+  }
+  .journey3d .inscription .tomes button {
+    font-size: 16px;
+    padding-block: 7px;
+  }
+  .journey3d .inscription .tomes button > small {
+    display: none;
+  }
+}
+@media (max-height: 694px) and (min-aspect-ratio: 95/100) {
+  .journey3d .inscription:not(:has(.edition)) {
+    max-width: 45vw;
+    left: 4%;
+  }
+  .journey3d .inscription .tomes small {
+    display: inline;
+  }
+}
+
+.journey3d .tomes button:has(small.block) {
+  padding-block: 6px;
+}
+.journey3d .tomes button small.block {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey3d .tomes button small.block {
+    display: inline;
+    margin-left: 8px;
+  }
+  .journey3d .tomes button:has(small.block) {
+    padding-block: 2px;
+  }
+}
+
+/* Keep the room rail below the header when Safari reduces the viewport. */
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .stops {
+    top: max(175px, 29%);
+  }
+  .journey3d:has(.room-title) .roam:not([aria-pressed='true']) {
+    top: 76px;
+    bottom: auto;
+    padding: 10px 12px;
+  }
+  .journey3d .deck > div:first-child {
+    min-width: 0;
+  }
+  .journey3d .deck span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .journey3d .deck button {
+    flex-shrink: 0;
+  }
+}
+.journey3d .speech button {
+  min-width: 32px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey3d .inscription {
+    top: 70px;
+    bottom: 4px;
+    translate: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto;
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    max-width: 56vw;
+  }
+  .journey3d .inscription > * {
+    flex-shrink: 0;
+  }
+  .journey3d .inscription .tomes button {
+    min-height: 32px;
+    max-width: 100%;
+  }
+  .journey3d .tomes button small.block {
+    display: block;
+    margin-left: 0;
+  }
+  .journey3d .inscription:has(.edition) h1 {
+    width: min(24dvh, 110px);
+    margin-block: 0;
+  }
+  .journey3d .inscription[hidden] {
+    display: none;
   }
 }

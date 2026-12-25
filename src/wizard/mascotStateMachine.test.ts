@@ -24,7 +24,7 @@ test('mascot flies on broomstick to safe edge when entering a new section', () =
   assert.equal(ctx.state, 'landing');
 
   ctx = mascotReducer(ctx, { type: 'TICK', dtMs: LAND_DURATION_MS + 10 });
-  assert.equal(ctx.state, 'pointing');
+  assert.equal(ctx.state, 'guiding');
   assert.ok(ctx.whisper && ctx.whisper.includes('Library'));
 });
 

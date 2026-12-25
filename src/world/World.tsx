@@ -9,8 +9,6 @@ import {
   useMemo,
   useRef,
   Suspense,
-  Component,
-  type ReactNode,
 } from 'react';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -41,6 +39,7 @@ import {
 } from 'lucide-react';
 import './world.css';
 type Props = {
+  phone: boolean;
   index: number;
   go: (id: SectionId) => void;
   read: () => void;
@@ -70,14 +69,12 @@ type SceneProps = Props & {
   command: { name: string } | null;
   selected: number;
   select: (j: number) => void;
+  coverLabels: React.RefObject<HTMLDivElement | null>;
   skip: number;
 };
-const textures = [
-  'stone-diff',
-  'stone-nor_gl',
-  'floor-diff',
-  'floor-nor_gl',
-].map((n) => '/world/' + n + '.webp');
+const textures = ['stone-diff', 'stone-nor_gl', 'floor-diff', 'floor-nor_gl']
+  .map((n) => '/world/' + n + '.webp')
+  .concat('/vellum.webp', '/binding.webp', '/invitation.webp');
 function Chamber(p: SceneProps) {
   const { gl, camera, scene, size, invalidate } = useThree();
   const maps = useLoader(T.TextureLoader, textures);
@@ -92,7 +89,12 @@ function Chamber(p: SceneProps) {
     );
     const kit = castle(maps, assets);
     const root = new T.Group();
-    const rooms = names.map((_, i) => kit.build(i));
+    // Start mobile with just the visible room. Populate the sparse cache
+    // between frames, or immediately if travel reaches a room first.
+    const rooms: ReturnType<typeof kit.build>[] = [];
+    const ensureRoom = (index: number) => (rooms[index] ??= kit.build(index));
+    if (p.phone) ensureRoom(p.index);
+    else names.forEach((_, index) => ensureRoom(index));
 
     const mage = mentor(assets.wizard);
     const orb = createGoldenOrbRig();
@@ -143,6 +145,7 @@ function Chamber(p: SceneProps) {
     return {
       wake,
       rooms,
+      ensureRoom,
       root,
       orb,
       mage,
@@ -170,6 +173,9 @@ function Chamber(p: SceneProps) {
   } = stage;
   const latest = useRef(p);
   latest.current = p;
+  const coverCenter = useMemo(() => new T.Vector3(), []);
+  const coverRight = useMemo(() => new T.Vector3(), []);
+  const coverBottom = useMemo(() => new T.Vector3(), []);
   const viewDirection = useMemo(() => new T.Vector3(), []);
   const keys = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
@@ -198,7 +204,9 @@ function Chamber(p: SceneProps) {
         }),
       );
       const dispose = new Set<T.Material | T.BufferGeometry | T.Texture>();
-      for (const room of rooms) if (!room.space.parent) root.add(room.space);
+      rooms.forEach((room) => {
+        if (!room.space.parent) root.add(room.space);
+      });
       root.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.Sprite) {
           if (!shared.has(o.material)) {
@@ -214,21 +222,38 @@ function Chamber(p: SceneProps) {
       dispose.forEach((o) => o.dispose());
     };
   }, [stage]);
+  useEffect(() => {
+    if (!p.phone) return;
+    let timer = 0;
+    let index = 0;
+    const warm = () => {
+      if (firstFrame.current !== null && !document.hidden) {
+        while (index < names.length && rooms[index]) index++;
+        if (index === names.length) return;
+        stage.ensureRoom(index++);
+      }
+      timer = window.setTimeout(warm, 100);
+    };
+    timer = window.setTimeout(warm, 100);
+    return () => clearTimeout(timer);
+  }, [stage, p.phone]);
+
   useLayoutEffect(() => {
     keys.current.clear();
     m.side = 0;
     m.hover = -1;
     m.shimmer = p.still && m.room >= 0 && m.room !== p.index ? 0.32 : 0;
     m.go(p.index, mage.root, p.still);
+    invalidate();
     p.travel(!p.still);
     p.say('');
     p.hint('');
-  }, [p.index, p.still, p.skip, stage]);
+  }, [p.index, p.still, p.skip, stage, invalidate]);
   useEffect(() => {
     if (p.command && !p.still) m.interact(p.command.name);
   }, [p.command]);
   useEffect(() => {
-    if (p.paused || p.roaming || p.guide === 'Off' || !items(p.index).length)
+    if (p.phone || p.paused || p.roaming || p.guide === 'Off' || !items(p.index).length)
       return;
     const e = items(p.index)[p.selected];
     if (!e || visited.current.has(e.id)) return;
@@ -240,12 +265,11 @@ function Chamber(p: SceneProps) {
         document.hidden
       )
         return;
-      if (!p.still) m.interact('point');
       visited.current.add(e.id);
       p.say(e.title + ' · ' + e.mascotTip);
     }, 3100);
     return () => clearTimeout(t);
-  }, [p.index, p.selected, p.guide, p.paused, p.roaming, stage]);
+  }, [p.phone, p.index, p.selected, p.guide, p.paused, p.roaming, stage]);
   useEffect(() => {
     const el = gl.domElement;
     let pending = 0;
@@ -258,7 +282,7 @@ function Chamber(p: SceneProps) {
         1 - (e.clientY / innerHeight) * 2,
       );
       ray.setFromCamera(pt, camera);
-      const r = rooms[latest.current.index];
+      const r = stage.ensureRoom(latest.current.index);
       if (m.travel) {
         if (stage.wake.sparks.visible) {
           // Use the centre of the stream as its hit area. The GPU moves
@@ -591,6 +615,8 @@ function Chamber(p: SceneProps) {
       camera.rotation.x,
       rest * (tilt + m.pitch - y * 0.04) + lift * 0.07,
     );
+    stage.ensureRoom(bay);
+    if (local < -3 && bay + 1 < names.length) stage.ensureRoom(bay + 1);
     rooms.forEach((r, i) => {
       // Hidden descendants otherwise still receive matrix updates every frame.
       if (i !== bay && !(i === bay + 1 && local < -3)) {
@@ -601,7 +627,10 @@ function Chamber(p: SceneProps) {
       const offset = m.z + i * pitch;
       const open = T.MathUtils.smoothstep(-offset, 0.75, 5.35);
       r.doors.forEach((d, j) => (d.rotation.y = (j ? -1 : 1) * open * 1.56));
-      r.props.visible = offset > -2 && lift < 0.96;
+      // On phones the camera looks down at the floor during arrival. Keep
+      // the destination furnishings in place as the doorway comes into view.
+      const fixedStacks = p.phone && i === 1;
+      r.props.visible = fixedStacks || (offset > -2 && (p.phone || lift < 0.96));
 
       r.props.scale.setScalar(narrow ? 0.72 : 1);
       r.props.position.x = narrow
@@ -611,8 +640,10 @@ function Chamber(p: SceneProps) {
         : i === 4 || i === 6
           ? -0.55
           : 0;
-      r.props.position.y =
-        -5 * Math.max(lift, T.MathUtils.smoothstep(5.2 - offset, 0.1, 4));
+      const clearance = T.MathUtils.smoothstep(5.2 - offset, 0.1, 4);
+      r.props.position.y = fixedStacks
+        ? 0
+        : -5 * (p.phone ? clearance : Math.max(lift, clearance));
       r.flames.forEach((o, j) => {
         o.visible =
           (p.quality !== 'Low' || j % 2 === 0) &&
@@ -671,7 +702,8 @@ function Chamber(p: SceneProps) {
           o.userData.start ??= o.position.y;
           o.position.y =
             o.userData.start +
-            (narrow ? 0.65 : 0) +
+            (narrow ? 0.65 : 0) -
+            (fixedStacks ? 5 * clearance : 0) +
             Math.sin(t * 1.6 + j) * 0.075;
         }
         o.rotation.y =
@@ -686,6 +718,47 @@ function Chamber(p: SceneProps) {
           });
       });
     });
+    // Keep lettering at device resolution even when the scene is downsampled.
+    const labels = p.coverLabels.current;
+    if (labels) {
+      const hide = p.index !== 1 || m.travel || p.roaming;
+      if (labels.hidden !== hide) labels.hidden = hide;
+      if (!labels.hidden) {
+        camera.updateMatrixWorld();
+        // Follow both projected axes of the hinged cover. Use a 2D transform
+        // so WebKit paints the lettering in the same layer as the other labels.
+        const hw = size.width / 2,
+          hh = size.height / 2;
+        rooms[1].covers.forEach((plate, j) => {
+          const label = labels.children[j] as HTMLElement;
+          const { width, height } = plate.geometry.parameters;
+          plate.updateWorldMatrix(true, false);
+          const center = coverCenter
+            .set(0, 0, 0)
+            .applyMatrix4(plate.matrixWorld)
+            .project(camera);
+          const right = coverRight
+            .set(width / 2, 0, 0)
+            .applyMatrix4(plate.matrixWorld)
+            .project(camera)
+            .sub(center);
+          const bottom = coverBottom
+            .set(0, -height / 2, 0)
+            .applyMatrix4(plate.matrixWorld)
+            .project(camera)
+            .sub(center);
+          const pixels = right.x * size.width;
+          const hidden =
+            pixels < 54 || rooms[1].icons[j].userData.cover != null;
+          if (label.hidden !== hidden) label.hidden = hidden;
+          if (hidden) return;
+          label.classList.toggle('compact', pixels < 100);
+          const x = (1 + center.x - right.x - bottom.x) * hw;
+          const y = (1 - center.y + right.y + bottom.y) * hh;
+          label.style.transform = `matrix(${(right.x * hw) / 150},${(-right.y * hh) / 150},${(bottom.x * hw) / 220},${(-bottom.y * hh) / 220},${x},${y})`;
+        });
+      }
+    }
     const y0 = bay * rise;
     moon.position.set(3, y0 + 10, z0 + 3);
     moon.target.position.set(0, y0, z0 - 2);
@@ -752,28 +825,11 @@ function Chamber(p: SceneProps) {
         x,
         m.elapsed,
         p.quality,
-        rooms[p.index].icons[p.selected],
         m.compression,
       );
     }
   });
   return <primitive object={root} />;
-}
-class Recovery extends Component<
-  { fail: () => void; children: ReactNode },
-  { error: boolean }
-> {
-  state = { error: false };
-  static getDerivedStateFromError() {
-    return { error: true };
-  }
-  componentDidCatch(e: Error) {
-    console.error(e);
-    this.props.fail();
-  }
-  render() {
-    return this.state.error ? null : this.props.children;
-  }
 }
 export default function World(p: Props) {
   const menu = useRef<HTMLDialogElement>(null);
@@ -817,6 +873,7 @@ export default function World(p: Props) {
     expand(false);
     menu.current?.showModal();
   }
+  const coverLabels = useRef<HTMLDivElement>(null);
   const [roaming, roam] = useState(false);
   const [ready, setReady] = useState(false),
     [travel, setTravel] = useState(false),
@@ -879,6 +936,11 @@ export default function World(p: Props) {
         document.querySelector('dialog[open],[role=dialog]')
       )
         return;
+      if (
+        e.altKey || e.ctrlKey || e.metaKey ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.closest('input, select, textarea')))
+      ) return;
       if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) step(1);
       if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) step(-1);
     }
@@ -896,57 +958,56 @@ export default function World(p: Props) {
       inert={p.paused}
       role="main"
     >
-      <Recovery fail={p.fail}>
-        <Canvas
-          style={{
-            opacity: ready ? 1 : 0,
-            transition: p.still ? 'none' : 'opacity 280ms ease-out',
-          }}
-          frameloop={
-            covered || p.paused || (p.still && !roaming) ? 'demand' : 'always'
-          }
-          shadows={
-            p.quality === 'Low' || p.quality === 'Medium' ? false : 'percentage'
-          }
-          dpr={
-            p.quality === 'Low'
-              ? 0.68
-              : p.quality === 'Medium'
-                ? 0.9
-                : p.quality === 'Ultra'
-                  ? Math.min(devicePixelRatio, 1.65)
-                  : 1
-          }
-          camera={{ near: 0.045, far: 52, position: [0, 1.65, 10] }}
-          gl={{
-            antialias: true,
-            powerPreference: 'default',
-            toneMapping: T.ACESFilmicToneMapping,
-            toneMappingExposure: 1.35,
-          }}
-        >
-          <Suspense fallback={null}>
-            <Chamber
-              {...p}
-              paused={p.paused || covered}
-              command={command}
-              chat={interact}
-              roaming={roaming}
-              roam={roam}
-              ready={() => {
-                setReady(true);
-                p.lit(true);
-              }}
-              travel={setTravel}
-              say={say}
-              hint={setHint}
-              selected={selected}
-              select={select}
-              skip={skip}
-            />
-          </Suspense>
-        </Canvas>
-      </Recovery>
+      <Canvas
+        style={{
+          opacity: ready ? 1 : 0,
+          transition: p.still ? 'none' : 'opacity 280ms ease-out',
+        }}
+        frameloop={
+          covered || p.paused || (p.still && !roaming) ? 'demand' : 'always'
+        }
+        shadows={
+          p.quality === 'Low' || p.quality === 'Medium' ? false : 'percentage'
+        }
+        dpr={
+          p.quality === 'Low'
+            ? 0.68
+            : p.quality === 'Medium'
+              ? 0.9
+              : p.quality === 'Ultra'
+                ? Math.min(devicePixelRatio, 1.65)
+                : 1
+        }
+        camera={{ near: 0.045, far: 52, position: [0, 1.65, 10] }}
+        gl={{
+          antialias: true,
+          powerPreference: 'default',
+          toneMapping: T.ACESFilmicToneMapping,
+          toneMappingExposure: 1.35,
+        }}
+      >
+        <Suspense fallback={null}>
+          <Chamber
+            {...p}
+            paused={p.paused || covered}
+            command={command}
+            chat={interact}
+            roaming={roaming}
+            roam={roam}
+            ready={() => {
+              setReady(true);
+              p.lit(true);
+            }}
+            travel={setTravel}
+            say={say}
+            hint={setHint}
+            selected={selected}
+            select={select}
+            coverLabels={coverLabels}
+            skip={skip}
+          />
+        </Suspense>
+      </Canvas>
       <dialog
         className="atlas wizard-menu"
         ref={menu}
@@ -1004,6 +1065,18 @@ export default function World(p: Props) {
         </div>
       </dialog>
       <div className={travel ? 'veil transit' : 'veil'} />
+      <div className="cover-labels" ref={coverLabels} aria-hidden="true" hidden>
+        {items(1).map((event) => (
+          <div key={event.id}>
+            <strong>
+              {event.title.split(' ').map((word, k) => (
+                <span key={k}>{word}</span>
+              ))}
+            </strong>
+            <small>{event.code}</small>
+          </div>
+        ))}
+      </div>
       <button
         className="roam"
         aria-pressed={roaming}
@@ -1063,12 +1136,12 @@ export default function World(p: Props) {
             {entries.map((e, j) => (
               <button
                 key={e.id}
-                data-guided={j === selected && !!text}
                 onFocus={() => select(j)}
                 onPointerEnter={() => select(j)}
                 onClick={() => p.open(e)}
               >
                 {e.title}
+                {i === 1 && <small>{e.code}</small>}
               </button>
             ))}
           </div>
@@ -1077,13 +1150,20 @@ export default function World(p: Props) {
           <div className="tomes">
             {FACULTY_PORTRAITS.map((person, j) => (
               <button key={person.id} onClick={() => p.portrait(j)}>
-                {person.name}
+                <span>
+                  {person.name}
+                  <small className="block">{person.role}</small>
+                </span>
               </button>
             ))}
           </div>
         )}
         <div className="commands">
-          <button className="begin" onClick={() => (i ? p.read() : step(1))}>
+          <button className="begin" onClick={() => {
+            if (i) p.read();
+            else if (p.phone) window.dispatchEvent(new Event('open-schedule'));
+            else step(1);
+          }}>
             {labels[i]} <ArrowRight size={17} />
           </button>
           {!i && (
@@ -1094,7 +1174,7 @@ export default function World(p: Props) {
         </div>
       </div>
       {!i && !roaming && !travel && <Countdown />}
-      <div className="stops">
+      <div className="stops" hidden={p.phone}>
         {names.map((name, j) => (
           <button
             key={j}
@@ -1145,7 +1225,11 @@ export default function World(p: Props) {
               ✧
             </button>
           )}
-          <button aria-label="Academy map" onClick={p.map}>
+          <button
+            aria-label="Academy map"
+            style={p.phone && !i && !roaming && !travel ? { visibility: 'hidden' } : undefined}
+            onClick={p.map}
+          >
             <Map />
           </button>
           <button

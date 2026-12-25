@@ -487,10 +487,10 @@ html[data-quality='Medium'] .air b:nth-child(odd) {
     linear-gradient(100deg, #0c0e14c4, transparent);
 }
 #library [data-tome] > button:first-child {
-  padding: 32px 30px 32px 42px;
+  padding: 46px 36px 50px 46px;
   text-align: center;
   align-items: center;
-  outline: 1px solid #d4ac5f80;
+  outline: none;
   outline-offset: -13px;
   border-radius: 10px 4px 4px 10px;
   border-color: #d2ac61ab;
@@ -506,20 +506,6 @@ html[data-quality='Medium'] .air b:nth-child(odd) {
 #library [data-tome] > button:first-child:focus-visible {
   outline: 3px solid wheat;
   outline-offset: 3px;
-}
-#library [data-tome] > button:first-child:before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 23px;
-  background: linear-gradient(
-    90deg,
-    #160f0c,
-    #ffffff13,
-    #080605a8 81%,
-    #cca65f77 88%,
-    #100b07
-  );
 }
 #library [data-tome] > button:first-child > div:last-child {
   width: 100%;
@@ -554,7 +540,7 @@ html[data-quality='Medium'] .air b:nth-child(odd) {
   content: '';
   position: absolute;
   inset: 0 0 0 50%;
-  background: linear-gradient(90deg, #aa895d, #f7e8ce 24%, #dab984);
+  background: url(/vellum.webp) center/100% 100% no-repeat;
   transform-origin: left;
   animation: leaf 0.59s ease-out both;
   pointer-events: none;
@@ -576,7 +562,7 @@ html[data-quality='Medium'] .air b:nth-child(odd) {
 }
 @media (max-width: 960px) {
   #library [data-tome] > button:first-child {
-    padding: 26px 19px 25px 28px;
+    padding: 42px 26px 42px 36px;
   }
 }
 @media (max-width: 767px) {
@@ -642,3 +628,53 @@ body:not([data-section='great-hall']) .air i::before {
     display: none;
   }
 }
+
+[data-tome] > button:first-child {
+  background-blend-mode: soft-light, normal;
+  text-shadow: 0 1px 3px #160601;
+}
+[aria-labelledby='grimoire-dialog-title'] .parchment-surface {
+  border-image: none;
+  background: #371607 url(/binding.webp) center/100% 100%;
+  padding: 9px;
+  border-radius: 7px;
+  box-shadow: 0 9px 25px #130702a6;
+}
+[aria-labelledby='grimoire-dialog-title'] .parchment-surface > div {
+  border: 0;
+  background: var(--folio-paper);
+  border-image: url(/vellum.webp) 250 268 fill / 58px stretch;
+  padding: 54px 36px 48px;
+  color: #291709;
+}
+[aria-labelledby='grimoire-dialog-title'] .parchment-surface > button {
+  right: 22px;
+  top: 22px;
+  border-radius: 50%;
+  background: #6c1723;
+  color: #ffdfa0;
+}
+@media(min-width:768px) {
+  [aria-labelledby='grimoire-dialog-title'] .parchment-surface > div:first-of-type {
+    background: linear-gradient(90deg,transparent 85%,#4b230536 95%,#321609ad), var(--folio-paper);
+    background-blend-mode: multiply;
+  }
+  [aria-labelledby='grimoire-dialog-title'] .parchment-surface > div:last-of-type {
+    box-shadow: inset 18px 0 20px -14px #421805ac;
+  }
+}
+@media(max-width:767px) {
+  [aria-labelledby='grimoire-dialog-title'] .parchment-surface > div {
+    border-image-width: 42px;
+    padding: 52px 24px 40px;
+  }
+}
+
+[data-tome] > button:first-child > div:last-child { flex-wrap: wrap; gap: 6px; }
+[data-tome] > button:first-child .font-mono { color: #f3d49c; }
+[data-tome] > button:first-child > div > div:first-child { flex-wrap: wrap; }
+[data-tome] > button:first-child > div > div:first-child span:first-child { color: #e9c788 !important; }
+:is(#lab,#arena) [data-tome] > button:first-child { padding: 42px 32px 44px 40px; }
+#arena [data-tome] > button:first-child { background-blend-mode: soft-light, soft-light, normal; }
+[aria-labelledby='grimoire-dialog-title'] .enchanted-action { white-space: normal; max-width: 100%; }
+#owl-tower button.parchment-surface { padding: 36px 28px; --margin-art: 37px; }

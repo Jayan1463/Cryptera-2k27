@@ -9,15 +9,12 @@ export function mentor(asset: GLTF) {
   // Bind only clips the tour uses. Keep one mixer and one copy of each action.
   const actions = new Map(
     asset.animations
-      .filter((c) => ['idle', 'dance', 'give', 'talk'].includes(c.name))
+      .filter((c) => ['idle', 'dance', 'talk'].includes(c.name))
       .map((c) => [c.name, mixer.clipAction(c)]),
   );
   let action = actions.get('idle')!.play();
   mixer.update(0);
   const head = root.getObjectByName('Head')!;
-  const fingers = ['Middle', 'Ring', 'Little'].map((n) =>
-    root.getObjectByName('Right' + n + 'Proximal')!,
-  );
   const arm = root.getObjectByName('RightUpperArm')!;
   const elbow = root.getObjectByName('RightLowerArm')!;
   const wrist = root.getObjectByName('RightHand')!;
@@ -142,7 +139,6 @@ export function mentor(asset: GLTF) {
   sigil.position.y = 0.39;
   sigil.scale.setScalar(0.46);
   wrist.add(sigil);
-  const target = new T.Vector3();
   const sparks = new T.BufferGeometry();
   const positions = new T.BufferAttribute(new Float32Array(48 * 3), 3);
   sparks.setAttribute('position', positions);
@@ -163,7 +159,6 @@ export function mentor(asset: GLTF) {
   );
   wand.position.y = 0.22;
   wrist.add(wand, dust);
-  let point = 0;
   function act(name: string) {
     const next = actions.get(name)!;
     if (next !== action) {
@@ -180,7 +175,6 @@ export function mentor(asset: GLTF) {
       look: number,
       elapsed: number,
       quality: string,
-      exhibit: T.Object3D | undefined,
       compression: number,
     ) {
       const change = root.userData.pose !== state;
@@ -195,15 +189,7 @@ export function mentor(asset: GLTF) {
         root.userData.pose = state;
         document.documentElement.dataset.pose = state;
       }
-      act(
-        state === 'point'
-          ? 'give'
-          : state === 'laugh'
-            ? 'talk'
-            : state === 'dance'
-              ? 'dance'
-              : 'idle',
-      );
+      act(state === 'laugh' ? 'talk' : state === 'dance' ? 'dance' : 'idle');
       mixer.update(dt);
       for (let i = 0; i < joints.length; i++)
         base[i].copy(joints[i].quaternion);
@@ -253,16 +239,16 @@ export function mentor(asset: GLTF) {
         head.rotateX(0.08 * compression);
         elbow.rotateX(0.32 * compression);
       }
-      dust.visible = wand.visible = (cast || state === 'point') && dt > 0;
+      dust.visible = wand.visible = cast && dt > 0;
       sigil.visible = dust.visible && quality !== 'Low';
       if (sigil.visible) {
         sigil.material.rotation = t * 1.7;
-        sigil.material.opacity = cast ? weight : point;
+        sigil.material.opacity = weight;
       }
       if (dust.visible) {
         const count = quality === 'Low' ? 10 : quality === 'Medium' ? 26 : 48;
         sparks.setDrawRange(0, count);
-        dust.material.opacity = cast ? weight : point;
+        dust.material.opacity = weight;
         for (let i = 0; i < count; i++) {
           const phase = (i / count + t * 0.85) % 1,
             a = i * 2.4 + t * 4;
@@ -275,26 +261,8 @@ export function mentor(asset: GLTF) {
         }
         positions.needsUpdate = true;
       }
-      point = T.MathUtils.damp(point, state === 'point' ? 1 : 0, 7, dt);
       head.rotateY(look * 0.34);
       head.rotateX(Math.sin(t * 1.4) * 0.042);
-      if (point > 0.01) {
-        direct(arm, elbow, -0.13, point);
-        direct(elbow, wrist, 0.14, point);
-      }
-      for (const finger of fingers) finger.rotateZ(-0.75 * point);
-      if (exhibit && state === 'point' && point > 0.2 && quality !== 'Low') {
-        wrist.worldToLocal(exhibit.getWorldPosition(target));
-        for (let i = 0; i < positions.count; i++) {
-          const f = (i / positions.count + t * 0.55) % 1;
-          positions.setXYZ(
-            i,
-            target.x * f,
-            0.39 * (1 - f) + target.y * f + 0.22 * Math.sin(f * Math.PI),
-            target.z * f + 0.04 * Math.sin(9 * f + t * 4),
-          );
-        }
-      }
       transition = dt ? Math.min(1, transition + dt / 0.22) : 1;
       if (transition < 1) {
         const f = 1 - T.MathUtils.smoothstep(transition, 0, 1);
@@ -310,7 +278,7 @@ export function mentor(asset: GLTF) {
         mesh.morphTargetInfluences![1] =
           state === 'talk' || state === 'wave'
             ? 0.6 + 0.4 * Math.sin(5 * t)
-            : point * 0.42;
+            : 0;
       }
     },
     dispose() {

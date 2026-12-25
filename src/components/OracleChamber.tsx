@@ -83,7 +83,7 @@ export function OracleChamber({
 
         <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
           {/* Sorting Hat Panel */}
-          <div className="lg:col-span-6 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#151822] p-7 sm:p-8">
+          <div className="bound-panel lg:col-span-6 flex flex-col justify-between rounded-sm border border-[#D4A853]/30 bg-[#151822] p-7 sm:p-8">
             <div>
               <h3 className="font-display text-xl font-semibold text-[#F4E9D4]">
                 The Sorting Hat
@@ -184,7 +184,7 @@ export function OracleChamber({
           </div>
 
           {/* Enchanted Mirror Panel */}
-          <div className="lg:col-span-6 flex flex-col justify-between rounded-sm border-2 border-[#B9924A]/50 bg-[#10151F] p-7 shadow-[inset_0_0_50px_rgba(91,137,199,0.12)] sm:p-8">
+          <div className="bound-panel lg:col-span-6 flex flex-col justify-between rounded-sm border-2 border-[#B9924A]/50 bg-[#10151F] p-7 shadow-[inset_0_0_50px_rgba(91,137,199,0.12)] sm:p-8">
             <div>
               <h3 className="font-display text-xl font-semibold text-[#F4E9D4]">
                 Enchanted Mirror

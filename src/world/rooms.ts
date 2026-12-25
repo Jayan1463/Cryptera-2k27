@@ -99,7 +99,11 @@ export function castle(textures: T.Texture[], assets: Assets) {
   const geometry = structure(),
     rose = glass(),
     aura = halo();
-  const [stone, normal, tile, grain] = textures;
+  const [stone, normal, tile, grain, vellum, binding, envelope] = textures;
+  envelope.colorSpace =
+    vellum.colorSpace =
+    binding.colorSpace =
+      T.SRGBColorSpace;
   for (const t of textures) {
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
@@ -291,6 +295,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
       place(flame, new T.Sprite(warm), 0, 0.457, 0, 1.38);
       flames.push(flame);
     }
+    const covers: T.Mesh<T.PlaneGeometry>[] = [];
     const icons: T.Group[] = [];
     function icon(j: number, x: number, y: number, z: number) {
       const obj = place(props, new T.Group(), x, y, z);
@@ -302,7 +307,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
       place(props, model(assets.desk.scene), x, 0, z, k);
       shadow(props, x, 0, z, k * 3);
     };
-    fittings(i, props, assets, brass);
+    fittings(i, props, assets, brass, binding, vellum);
     if (i === 1) {
       for (let j = 0; j < 3; j++) {
         const book = icon(j, (j - 1) * 1.34, 1.6, 0.2);
@@ -315,21 +320,41 @@ export function castle(textures: T.Texture[], assets: Assets) {
           5.7,
         );
         cover.rotation.y = -Math.PI * 0.46;
-        const hinge = place(book, new T.Group(), -0.36, 0, 0.145);
+        // Match the binding to the 0.93 x 1.35 model and pivot at its spine.
+        const hinge = place(book, new T.Group(), -0.46, 0, 0.145);
         hinge.name = 'hinged-cover';
         const page = place(
           book,
           new T.Mesh(
-            new T.PlaneGeometry(0.68, 1.04),
+            new T.PlaneGeometry(0.86, 1.27),
             new T.MeshStandardMaterial({
-              map: paint(192, 300, (c) => {
-                c.fillStyle = '#f0dca7';
-                c.fillRect(0, 0, 192, 300);
-                c.fillStyle = '#71402a';
-                c.font = 'bold 18px serif';
-                c.fillText(items(i)[j].code, 25, 42);
-                for (let j = 0; j < 14; j++)
-                  c.fillRect(24, 68 + j * 14, 120 + ((j * 13) % 30), 2);
+              roughness: 0.94,
+              map: paint(384, 600, (c) => {
+                c.fillStyle = '#dab379';
+                c.fillRect(0, 0, 384, 600);
+                c.drawImage(vellum.image as HTMLImageElement, 0, 0, 384, 600);
+                c.fillStyle = '#55220d';
+                c.textAlign = 'center';
+                c.font = 'bold 24px serif';
+                const event = items(i)[j];
+                c.fillText(event.code, 192, 97);
+                c.font = 'italic 21px serif';
+                c.fillText(event.title, 192, 137, 285);
+                c.font = '18px serif';
+                c.textAlign = 'left';
+                let line = '',
+                  y = 192;
+                for (const word of event.description.split(' ')) {
+                  if (c.measureText(line + word).width > 288) {
+                    c.fillText(line, 48, y);
+                    y += 25;
+                    line = '';
+                  }
+                  line += word + ' ';
+                }
+                c.fillText(line, 48, y);
+                c.textAlign = 'center';
+                c.fillText(event.date, 192, 519, 275);
               }),
             }),
           ),
@@ -341,34 +366,30 @@ export function castle(textures: T.Texture[], assets: Assets) {
         const plate = place(
           hinge,
           new T.Mesh(
-            new T.PlaneGeometry(0.69, 1.05),
+            new T.PlaneGeometry(0.92, 1.35),
             new T.MeshStandardMaterial({
               map: paint(384, 600, (c) => {
-                c.fillStyle = ['#202d54', '#164336', '#632732'][j];
+                c.drawImage(binding.image as HTMLImageElement, 0, 0, 384, 600);
+                c.fillStyle = ['#142f65', '#0d4a31', '#752116'][j];
+                c.globalCompositeOperation = 'color';
+                c.globalAlpha = 0.55;
                 c.fillRect(0, 0, 384, 600);
-                c.fillStyle = c.strokeStyle = '#f5ce81';
-                c.lineWidth = 6;
-                c.strokeRect(12, 12, 360, 576);
-                c.lineWidth = 2;
-                c.strokeRect(23, 23, 338, 554);
+                c.globalCompositeOperation = 'source-over';
+                c.globalAlpha = 1;
+                c.fillStyle = '#ffdf94';
                 c.textAlign = 'center';
                 c.font = '92px serif';
-                c.fillText(['✧', '☽', '✵'][j], 192, 212);
-                c.font = 'bold 37px serif';
-                items(i)
-                  [j].title.split(' ')
-                  .forEach((w, k) => c.fillText(w, 192, 320 + k * 53, 310));
-                c.font = '23px serif';
-                c.fillText(items(i)[j].code, 192, 535);
+                c.fillText(['✧', '☽', '✵'][j], 192, 162);
               }),
               side: T.DoubleSide,
             }),
           ),
-          0.36,
+          0.46,
           0,
           0,
         );
         plate.rotation.y = 0.11;
+        covers.push(plate);
       }
     }
     if (i === 2) {
@@ -506,44 +527,42 @@ export function castle(textures: T.Texture[], assets: Assets) {
     if (i === 6) {
       tables(1, 0, 1.6);
       const letter = icon(0, 1, 1.65, 0);
-      const paper = new T.Shape();
-      paper.moveTo(-0.78, 0.46);
-      paper.lineTo(0.78, 0.46);
-      paper.lineTo(0, -0.15);
-      paper.closePath();
+      // Match the physical invitation, including the irregular flap and wax seal.
+      const sheet = new T.PlaneGeometry(1.58, 0.91, 16, 6);
+      const vertices = sheet.attributes.position;
+      for (let k = 0; k < vertices.count; k++) {
+        const x = vertices.getX(k),
+          y = vertices.getY(k);
+        vertices.setZ(
+          k,
+          0.035 * x * x + 0.04 * Math.exp(-18 * (x * x + y * y)),
+        );
+      }
+      sheet.computeVertexNormals();
       place(
         letter,
         new T.Mesh(
-          new T.BoxGeometry(1.56, 0.94, 0.04),
-          new T.MeshStandardMaterial({ color: '#efd39b' }),
-        ),
-      );
-      place(
-        letter,
-        new T.Mesh(
-          new T.ExtrudeGeometry(paper, {
-            depth: 0.02,
-            bevelSize: 0.01,
-            bevelThickness: 0.01,
+          sheet,
+          new T.MeshStandardMaterial({
+            map: envelope,
+            alphaTest: 0.45,
+            side: T.DoubleSide,
+            roughness: 0.8,
           }),
-          new T.MeshStandardMaterial({ color: '#ffe8bf' }),
         ),
-        0,
-        0,
-        0.03,
       );
-      place(
-        letter,
-        new T.Mesh(
-          new T.CylinderGeometry(0.17, 0.16, 0.07, 20),
-          new T.MeshStandardMaterial({ color: '#a51728' }),
-        ),
-        0,
-        -0.13,
-        0.08,
-      ).rotation.x = Math.PI / 2;
     }
-    return { space, doors, flames, icons, torches, props, cloth, glassMat };
+    return {
+      space,
+      doors,
+      flames,
+      icons,
+      covers,
+      torches,
+      props,
+      cloth,
+      glassMat,
+    };
   }
   return { build, shadow, aura };
 }

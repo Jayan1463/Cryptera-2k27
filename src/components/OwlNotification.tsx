@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Feather, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export interface NotificationMessage {
   id: number;
@@ -24,31 +24,28 @@ export function OwlNotification({ notice, onDismiss }: OwlNotificationProps) {
           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
           exit={{ opacity: 0, x: 40, scale: 0.96 }}
           transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed right-4 top-20 z-[60] pointer-events-none w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-sm border border-[#B89558] parchment-surface p-4"
+          className="parchment-surface owl-note pointer-events-none fixed right-3 z-[60]"
+          data-tone={notice.tone}
         >
-          <div className="flex items-start gap-3">
-            <div
-              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border ${
-                notice.tone === 'error'
-                  ? 'border-[#8B2635]/40 bg-[#8B2635]/15 text-[#7B1E2C]'
-                  : notice.tone === 'success'
-                    ? 'border-[#1E5945]/40 bg-[#1E5945]/15 text-[#184B39]'
-                    : 'border-[#9D7A3C]/40 bg-[#D4A853]/20 text-[#664616]'
-              }`}
-            >
-              <Feather className="h-4 w-4" />
-            </div>
-            <div className="min-w-0 flex-1 pr-5">
-              <p className="font-display text-sm font-semibold text-[#23170D]">{notice.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#45321F]">{notice.body}</p>
+          <div className="flex items-center gap-2">
+            <img
+              src="/quill.webp"
+              alt=""
+              width="46"
+              height="69"
+              className="shrink-0 rotate-[18deg] drop-shadow-md"
+            />
+            <div className="min-w-0 flex-1 break-words">
+              <p className="font-display text-base font-semibold leading-tight">{notice.title}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#39200d]">{notice.body}</p>
             </div>
             <button
               type="button"
               onClick={onDismiss}
               aria-label="Dismiss notification"
-              className="pointer-events-auto absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-sm text-[#5C4326] hover:bg-[#DEC89F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E24] cursor-pointer"
+              className="pointer-events-auto absolute right-4 top-4 flex size-9 cursor-pointer items-center justify-center rounded-full text-[#572e15] hover:bg-[#8b492622] focus-visible:outline-2 focus-visible:outline-[#741922]"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-4" />
             </button>
           </div>
         </motion.div>
