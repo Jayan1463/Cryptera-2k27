@@ -1,0 +1,24 @@
+.portal-root {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+}
+
+.portal-root button,
+.portal-root input,
+.portal-root label,
+.portal-root table,
+.portal-root p,
+.portal-root dd,
+.portal-root dt {
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.portal-root h1,
+.portal-root h2,
+.portal-root h3 {
+  font-family: inherit;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
