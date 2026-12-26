@@ -58,3 +58,5 @@ The chrome option uses installed Google Chrome. Omit it for Playwright Chromium.
 - Updated src/App.tsx, src/index.css, src/components/Hall.tsx, EnchantedChessArena.tsx, OwlTowerSection.tsx and PotionLabSection.tsx, index.html, vite.config.ts, package.json, package-lock.json, scripts/browser-smoke.mjs, README.md, ASSETS.md and qa/RESULTS.md. The build regenerates dist.
 - The registration server and event data are unchanged.
 # Cryptera-2k27
+
+this is the change that is made by jayan
