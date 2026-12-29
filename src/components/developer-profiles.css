@@ -1,0 +1,226 @@
+#developers .ruby {
+  --dye: #8c1f37;
+  --delay: 0ms;
+}
+#developers .sapphire {
+  --dye: #174b96;
+  --delay: 120ms;
+}
+#developers .emerald {
+  --dye: #17633b;
+  --delay: 240ms;
+}
+
+#developers .architect {
+  --corner: 22px;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: clip;
+  padding: 30px 6% 24px;
+  color: #ffe1a1;
+  border-radius: var(--corner);
+  box-shadow: 0 15px 28px #0009;
+  transition:
+    transform 350ms ease-out,
+    box-shadow 350ms;
+}
+/* Cut the foil rim and the inset cover separately so the shadow can extend out. */
+#developers .architect::before,
+#developers .architect::after {
+  content: '';
+  z-index: -1;
+}
+#developers .architect::before,
+#developers .architect::after,
+#developers .card-shine {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    var(--corner) 0,
+    calc(100% - var(--corner)) 0,
+    100% var(--corner),
+    100% calc(100% - var(--corner)),
+    calc(100% - var(--corner)) 100%,
+    var(--corner) 100%,
+    0 calc(100% - var(--corner)),
+    0 var(--corner)
+  );
+  pointer-events: none;
+}
+#developers .architect::before {
+  background: linear-gradient(
+    125deg,
+    #92501c,
+    #ffdf94 18%,
+    #95572b 40%,
+    #ffe8ad 62%,
+    #8c5428 89%,
+    #ffefab
+  );
+}
+#developers .architect::after {
+  --corner: 21px;
+  inset: 2px;
+  background:
+    url('./developer-frame.svg') center/100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 28%, transparent 8%, #080815d9 76%),
+    url('/binding.webp') center/cover,
+    var(--dye);
+  background-blend-mode: normal, normal, soft-light, normal;
+  box-shadow: inset 0 0 22px #0c040da8;
+}
+#developers .portrait-dial {
+  position: relative;
+  width: min(96%, 260px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+#developers .card-shine {
+  z-index: 1;
+  background: radial-gradient(
+    circle 155px at var(--light, 50% 50%),
+    #fff1b950,
+    #ffd98924 42%,
+    transparent
+  );
+  opacity: 0;
+}
+#developers .portrait-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #f5ce83;
+}
+#developers .member-portrait {
+  width: 76%;
+  aspect-ratio: 1;
+  margin: 0;
+  box-shadow:
+    0 0 0 2px #301a10,
+    0 0 20px #ffd47060;
+}
+#developers .crest {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px double #ffdc86;
+  background: radial-gradient(at 50% 15%, var(--dye), #100e17 95%);
+  box-shadow:
+    0 3px 10px #05020a,
+    0 0 12px #ffc86255;
+}
+#developers .architect h3 {
+  color: #fff0cb;
+  font:
+    700 clamp(23px, 2.25vw, 32px)/1.15 'Almendra',
+    serif;
+  text-shadow: 0 2px 5px #000;
+  margin: 4px 0 14px;
+}
+#developers .architect .ribbon {
+  position: relative;
+  overflow: hidden;
+  margin: auto 0 8px;
+  border-color: #fad187;
+  background:
+    linear-gradient(180deg, #fff2, transparent 48%, #0003), var(--dye);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+#developers .architect .ribbon::before,
+#developers .architect .ribbon::after {
+  content: '✦';
+  position: absolute;
+  color: #ffdb8c;
+}
+#developers .ribbon::before {
+  left: 9%;
+}
+#developers .ribbon::after {
+  right: 9%;
+}
+#developers .channels {
+  gap: 0 14px;
+  color: #ffe0a5;
+}
+#developers .channels a {
+  min-height: 44px;
+  text-underline-offset: 4px;
+  text-decoration-color: #e4af6288;
+}
+#developers .channels a:hover {
+  color: white;
+}
+@container (max-width: 246px) {
+  #developers .channels {
+    column-gap: 8px;
+    padding-bottom: 16px;
+  }
+  #developers .architect .ribbon {
+    font-size: 16px;
+  }
+}
+#developers .orbit-light {
+  filter: drop-shadow(0 0 4px #ffbd36);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) #developers .architect {
+    animation: developer-arrival 0.65s ease-out var(--delay) backwards;
+  }
+  html:not(.still) #developers .orbit-light {
+    animation: star-orbit 16s linear infinite;
+    animation-delay: calc(var(--delay) * -24);
+  }
+  html:not(.still) #developers .card-shine {
+    transition: opacity 0.16s;
+  }
+  html:not(.still) #developers .portrait-ring,
+  html:not(.still) #developers .member-portrait img {
+    transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  html:not(.still)
+    #developers
+    .architect:is(:hover, :active, :focus-within)
+    .portrait-ring {
+    transform: rotate(30deg);
+  }
+  html:not(.still)
+    #developers
+    .architect:is(:hover, :active, :focus-within)
+    .member-portrait
+    img {
+    transform: scale(1.055);
+  }
+  @media (hover: hover) {
+    html:not(.still) #developers .architect:hover .card-shine {
+      opacity: 1;
+    }
+    html:not(.still) #developers .architect:hover {
+      transform: perspective(1000px) translateY(-6px)
+        rotateX(var(--pitch, 0deg)) rotateY(var(--turn, 0deg));
+      box-shadow:
+        inset 0 0 20px #07020baa,
+        0 12px 36px var(--dye);
+    }
+  }
+}
+@keyframes developer-arrival {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(28px) rotateX(-10deg);
+  }
+}
+@keyframes star-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
