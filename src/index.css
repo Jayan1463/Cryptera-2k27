@@ -58,6 +58,16 @@ body {
   min-height: 100vh;
 }
 
+@media (any-pointer: fine) {
+  /* Use the same sparkling nib over controls, the castle and modal backdrops. */
+  html:has(> body[data-state]),
+  body[data-state],
+  body[data-state] *,
+  body[data-state] dialog::backdrop {
+    cursor: url('/quill-cursor.png') 2 30, auto !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 490" preserveAspectRatio="none" fill="none" stroke="#e3b467">
+  <defs>
+    <g id="corner">
+      <path d="M8 112V28L28 8H147M8 74l7-7V41l26-26h26l7-7" opacity=".8"/>
+      <path d="M9 57L57 9M9 88l4-5-4-5M88 9l-5 4-5-4" opacity=".6"/>
+      <path d="M23 23l9 2-7 7z" fill="#ffd788" stroke="none"/>
+      <path d="M40 24l3 13 13 3-13 3-3 13-3-13-13-3 13-3z" fill="#f2c676" stroke="none"/>
+      <path d="M40 32l8 8-8 8-8-8z"/>
+      <circle cx="55" cy="27" r="1.5" fill="#f7db97" stroke="none"/>
+      <circle cx="27" cy="55" r="1.5" fill="#f7db97" stroke="none"/>
+    </g>
+    <g id="end">
+      <use href="#corner"/>
+      <use href="#corner" transform="translate(330 0) scale(-1 1)"/>
+      <path d="M147 8l4-2 4 2-4 2zM157 8l8-5 8 5-8 5zM175 8l4-2 4 2-4 2z"/>
+    </g>
+  </defs>
+  <use href="#end"/>
+  <use href="#end" transform="translate(0 490) scale(1 -1)"/>
+  <path d="M8 112v266M322 112v266" opacity=".65"/>
+</svg>

@@ -18,7 +18,6 @@ import {
   eventDates,
   volumes,
   type Volume,
-  developers,
   events,
   group,
   heads,
@@ -34,6 +33,7 @@ import {
 import type { SectionId } from '../data/symposiumData';
 import { MemberPortrait, MemberDetails } from './MemberProfile';
 import './programme.css';
+import { DeveloperProfiles } from './DeveloperProfiles';
 
 type Open = (id: string) => void;
 function Entry({ url, flagship = false }: { url: string; flagship?: boolean }) {
@@ -55,21 +55,6 @@ function Entry({ url, flagship = false }: { url: string; flagship?: boolean }) {
   );
 }
 
-function DeveloperProfiles() {
-  return (
-    <div className="triptych">
-      {developers.map((p, i) => (
-        <article key={i} className="vellum profile">
-          <MemberPortrait p={p} />
-          <small>Developer</small>
-          <h3>{p.name || pending}</h3>
-          <div className="ribbon">{p.role || pending}</div>
-          <MemberDetails p={p} />
-        </article>
-      ))}
-    </div>
-  );
-}
 export function EventDetails({
   event: e,
   saved,
