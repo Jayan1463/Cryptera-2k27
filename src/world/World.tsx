@@ -15,13 +15,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { TourMotion, floorAt } from './tourMotion';
 import { mentor } from './guide';
-import { castle, models, names, items, accents, labels } from './rooms';
+import { type RoomItem, castle, models, names, items, accents, labels } from './rooms';
 import { pitch, rise } from './stone';
 import {
   FACULTY_PORTRAITS,
   SECTION_ORDER,
   type SectionId,
-  type SymposiumEvent,
+
 } from '../data/symposiumData';
 import { academyAudio } from '../utils/audio';
 import {
@@ -43,13 +43,14 @@ type Props = {
   index: number;
   go: (id: SectionId) => void;
   read: () => void;
-  open: (e: SymposiumEvent) => void;
+  open: (e: RoomItem) => void;
   quality: string;
   adapt?: (quality: string) => void;
-  register: (event?: SymposiumEvent) => void;
+  register: () => void;
   portrait: (index: number) => void;
   guide: string;
   still: boolean;
+  instantHome: boolean;
   map: () => void;
   audio: boolean;
   sound: () => void;
@@ -243,12 +244,13 @@ function Chamber(p: SceneProps) {
     m.side = 0;
     m.hover = -1;
     m.shimmer = p.still && m.room >= 0 && m.room !== p.index ? 0.32 : 0;
-    m.go(p.index, mage.root, p.still);
+    const instant = p.still || (p.instantHome && p.index === 0);
+    m.go(p.index, mage.root, instant);
     invalidate();
-    p.travel(!p.still);
+    p.travel(!instant);
     p.say('');
     p.hint('');
-  }, [p.index, p.still, p.skip, stage, invalidate]);
+  }, [p.index, p.still, p.instantHome, p.skip, stage, invalidate]);
   useEffect(() => {
     if (p.command && !p.still) m.interact(p.command.name);
   }, [p.command]);
@@ -298,6 +300,11 @@ function Chamber(p: SceneProps) {
             .some((hit) => !(hit.object instanceof T.Sprite))
           ? { action: 'mage' }
           : null;
+      }
+      // The guide's hat can overlap a floating cover in the library.
+      if (latest.current.index === 1 && r.props.visible) {
+        const cover = ray.intersectObjects(r.covers, false)[0];
+        if (cover) return cover.object.parent!.parent!.userData;
       }
       const hits = ray.intersectObjects([
         ...(orb.root.visible ? [orb.root] : []),
@@ -749,7 +756,7 @@ function Chamber(p: SceneProps) {
             .sub(center);
           const pixels = right.x * size.width;
           const hidden =
-            pixels < 54 || rooms[1].icons[j].userData.cover != null;
+            pixels < 36 || rooms[1].icons[j].userData.cover != null;
           if (label.hidden !== hidden) label.hidden = hidden;
           if (hidden) return;
           label.classList.toggle('compact', pixels < 100);
@@ -908,6 +915,7 @@ export default function World(p: Props) {
     function wheel(e: WheelEvent) {
       if (
         p.paused ||
+        (e.target instanceof Element && e.target.closest('.arena-events')) ||
         document.querySelector('dialog[open],[role=dialog]') ||
         e.ctrlKey ||
         !e.deltaY
@@ -1057,17 +1065,17 @@ export default function World(p: Props) {
             className="row"
             onClick={() => {
               menu.current?.close();
-              p.register(entries[selected]);
+              p.register();
             }}
           >
-            Register Now
+            Registration
           </button>
         </div>
       </dialog>
       <div className={travel ? 'veil transit' : 'veil'} />
       <div className="cover-labels" ref={coverLabels} aria-hidden="true" hidden>
         {items(1).map((event) => (
-          <div key={event.id}>
+          <div key={event.id} className={event.id === 'volume-Non-Technical' ? 'long-title' : undefined}>
             <strong>
               {event.title.split(' ').map((word, k) => (
                 <span key={k}>{word}</span>
@@ -1106,11 +1114,11 @@ export default function World(p: Props) {
               ' · ' +
               [
                 '',
-                'Technical events',
+                'Events',
                 'Competitions',
                 'Workshops',
                 'Event finder',
-                'Team & announcements',
+                'Office bearers',
                 'Registration',
               ][i]
             : 'National Level Technical Symposium'}
@@ -1132,7 +1140,7 @@ export default function World(p: Props) {
           </>
         )}
         {entries.length > 0 && (
-          <div className="tomes">
+          <div className={i === 2 ? 'tomes arena-events' : 'tomes'}>
             {entries.map((e, j) => (
               <button
                 key={e.id}
@@ -1160,9 +1168,7 @@ export default function World(p: Props) {
         )}
         <div className="commands">
           <button className="begin" onClick={() => {
-            if (i) p.read();
-            else if (p.phone) window.dispatchEvent(new Event('open-schedule'));
-            else step(1);
+            p.read();
           }}>
             {labels[i]} <ArrowRight size={17} />
           </button>

@@ -10,11 +10,11 @@ try {
   p.setDefaultTimeout(8000);
   const tap = (name) =>
     p.getByRole('button', { name, exact: true }).first().tap();
-  await p.clock.setFixedTime(new Date('2027-02-19T08:14:58+05:30'));
+  await p.clock.setFixedTime(new Date('2027-01-29T08:14:58+05:30'));
   await p.goto('http://127.0.0.1:4381');
   await p.getByRole('timer').waitFor();
   assert((await p.getByRole('timer').innerText()).includes('02s'));
-  await p.clock.setFixedTime(new Date('2027-02-19T08:15:00+05:30'));
+  await p.clock.setFixedTime(new Date('2027-01-29T08:15:00+05:30'));
   await p.getByText('The symposium has begun').waitFor();
   console.log('IST boundary OK');
   await p.close();

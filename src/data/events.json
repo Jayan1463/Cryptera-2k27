@@ -1,0 +1,989 @@
+[
+  {
+    "id": "prompt-engineering",
+    "category": "Technical",
+    "name": "Prompt Engineering",
+    "subtitle": "AI Image Recreation & Creative Prompting",
+    "summary": "Recreate a reference image and design theme-based visuals using precision AI prompts.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "2 Rounds",
+    "platform": "Selected AI (by event heads)",
+    "venue": "L103, L308, L303, L210",
+    "rounds": [
+      {
+        "title": "Round 1 — Reference Recreation (40 min)",
+        "details": "25 min prompting + 15 min evaluation. A hardcopy of a reference image is given at the start. Use allowed AI image-generation platforms on college lab systems to generate the closest visual match. Top ~1/4th qualify for Round 2."
+      },
+      {
+        "title": "Round 2 — Theme Showdown (35 min)",
+        "details": "20 min prompting + 15 min evaluation. A common theme is revealed to all finalists. Create the most creative and detailed image using allowed AI tools."
+      }
+    ],
+    "judging": [
+      "Visual resemblance to the reference image (Round 1)",
+      "Prompt clarity, structure, and completeness",
+      "Effective prompt engineering techniques & creativity (Round 2)",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Individual entry only. Lab systems will be provided.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "9:00 AM",
+        "end": "10:00 AM"
+      }
+    ]
+  },
+  {
+    "id": "reverse-coding",
+    "category": "Technical",
+    "name": "Reverse Coding",
+    "subtitle": "Logic Deduction from Input/Output Only",
+    "summary": "Deduce hidden program logic and write working code using only sample inputs and outputs.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "HackerRank",
+    "venue": "L210, L308, L303",
+    "rounds": [
+      {
+        "title": "Single Round — 6 Problems (1 hour)",
+        "details": "No problem statements are given—only sample inputs and outputs. Solve 6 questions arranged in increasing order of difficulty by inferring the underlying logic."
+      }
+    ],
+    "judging": [
+      "Purely based on the HackerRank leaderboard",
+      "Ranked by number of problems solved and submission time",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Individual entry. Keep your HackerRank account credentials ready before the event.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "10:00 AM",
+        "end": "11:00 AM"
+      }
+    ]
+  },
+  {
+    "id": "vibe-coding",
+    "category": "Technical",
+    "name": "Vibe Coding Contest",
+    "subtitle": "Fast-Paced AI-Assisted Web Building",
+    "summary": "Design and build a functional, visually appealing website on an on-the-spot theme.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "Code Editor",
+    "venue": "L103, L303, L308",
+    "rounds": [
+      {
+        "title": "Single Round — Build & Demo (45 min coding + 15 min eval)",
+        "details": "Receive an on-the-spot theme or problem statement and build a matching website. AI tools are permitted to assist your workflow, but you must make independent decisions and explain your code to judges if asked. Blindly copying full solutions incurs penalties."
+      }
+    ],
+    "judging": [
+      "Usability, functionality, and implementation quality",
+      "Creativity and visual appeal matching the given vibe",
+      "Logical decision-making and effective use of AI tools",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Individual entry. Be prepared to explain any AI-assisted code you submit.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "9:00 AM",
+        "end": "10:00 AM"
+      }
+    ]
+  },
+  {
+    "id": "code-in-chaos",
+    "category": "Technical",
+    "name": "Code in Chaos",
+    "subtitle": "Disturbed Coding & Blind Monitor Swap",
+    "summary": "Team up to survive intentional coding disturbances, trick test cases, and monitor-off swaps.",
+    "participation": "Team of 2",
+    "format": "team",
+    "duration": "2 hours",
+    "rounds_count": "2 Rounds",
+    "platform": "HackerRank",
+    "venue": "L103, L210",
+    "rounds": [
+      {
+        "title": "Round 1 — Disturbed Coding Chaos (1 hour)",
+        "details": "2 Easy + 2 Medium problems with intentional distractions. Wrong submissions add a time penalty, and one problem contains an intentionally incorrect test case to spot and handle."
+      },
+      {
+        "title": "Round 2 — Blind Swap (1 hour)",
+        "details": "2 Medium + 1 Hard problem. Member 1 codes for 15 minutes with the monitor switched OFF while Member 2 attends a live quiz. After 15 minutes, a mandatory swap occurs—Member 2 turns the monitor ON and continues from Member 1's code. Both reunite for the final 10 minutes."
+      }
+    ],
+    "judging": [
+      "Evaluated purely on the HackerRank leaderboard",
+      "Ranked by problem completion and submission time (including penalties)",
+      "Top 2 teams selected: Winner & Runner"
+    ],
+    "reg_tip": "Strictly a 2-member team event. Enter both teammates' details accurately while registering.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "10:00 AM",
+        "end": "12:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "0xdebug",
+    "category": "Technical",
+    "name": "0xDebug",
+    "subtitle": "Real-World Bug Hunting & Code Fixing",
+    "summary": "Track down syntax, runtime, logical, and constraint bugs across a live quiz and coding round.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "2 hours",
+    "rounds_count": "2 Rounds",
+    "platform": "Quizizz & HackerRank",
+    "venue": "IT442, IT443",
+    "rounds": [
+      {
+        "title": "Round 1 — MCQ Debugging Quiz",
+        "details": "Live Quizizz round testing debugging concepts, programming logic, and common syntax/runtime/logical errors. Questions auto-advance with fixed per-question timers."
+      },
+      {
+        "title": "Round 2 — Debugging Coding Round",
+        "details": "Conducted on HackerRank. Analyze and fix buggy code or a faulty mini-project containing logical errors, multiple bugs, and constraint-based failures (AI assistant restricted to syntax checks if permitted)."
+      }
+    ],
+    "judging": [
+      "Round 1: Automated Quizizz leaderboard shortlisting",
+      "Round 2: HackerRank leaderboard, number of errors fixed, and prompt efficiency",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Individual entry. Keep both Quizizz access and your HackerRank login ready.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "3:00 PM",
+        "end": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "cp-royale",
+    "category": "Technical",
+    "name": "CP Royale",
+    "subtitle": "Competitive Programming & 1v1 Knockout Duels",
+    "summary": "Qualify through a classic CP contest and battle head-to-head in 1v1 LeetCode knockout duels.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "2 hours",
+    "rounds_count": "2 Rounds",
+    "platform": "HackerRank & LeetCode",
+    "venue": "IT442, IT443",
+    "rounds": [
+      {
+        "title": "Round 1 — Classic CP Contest (1 hour)",
+        "details": "Codeforces/CodeChef-style contest on HackerRank with 6 problems in increasing difficulty. Top 16 or 32 participants qualify."
+      },
+      {
+        "title": "Round 2 — 1v1 Knockout Duels (50 min)",
+        "details": "Single-elimination bracket (32 → 16 → 8 → 4 → 2) on LeetCode. Opponents are randomly paired and draw a flipped question paper together. First to solve advances; if time expires, most test cases passed wins."
+      }
+    ],
+    "judging": [
+      "Round 1: HackerRank leaderboard",
+      "Round 2: Direct knockout advancement; Final duel decides Winner & Runner"
+    ],
+    "reg_tip": "Individual entry. Make sure you have active HackerRank and LeetCode accounts.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "11:00 AM",
+        "end": "1:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "tech-bid",
+    "category": "Technical",
+    "name": "Tech Bid",
+    "subtitle": "Auction-Style Tech Quiz",
+    "summary": "Wager virtual points from a 1000-point purse on your tech knowledge, with Mystery Box twists.",
+    "participation": "Team of 2–4",
+    "format": "team",
+    "duration": "2 hours",
+    "rounds_count": "2 Rounds",
+    "platform": "Offline (Projector & Bid Slips)",
+    "venue": "IT442, IT443",
+    "rounds": [
+      {
+        "title": "Round 1 — Question Bid (40–50 min)",
+        "details": "Every team starts with 1000 pts. Question is shown first → 15s to secretly bid (50–300 pts) → 30s to answer. Correct = +bid + 50 bonus; Wrong = -bid (passes to next highest bidder at 50% bonus). Includes 1 Mystery Box (blind bid 50–200: +200, Steal 100, Double or Nothing, or Safe Card). Top 8 advance with balances carried forward."
+      },
+      {
+        "title": "Round 2 — Topic Bid Finals (50 min)",
+        "details": "Topic announced first → secret bid (100–500 pts) locked BEFORE question reveal → 30s to answer. Correct = +bid + 100 bonus; Wrong = -bid. High-stakes Mystery Box (blind bid 100–300: +300, Steal 200, Double or Nothing, or Safe Card)."
+      }
+    ],
+    "judging": [
+      "Highest final point balance wins (Winner & Runner)",
+      "Any tie at cutoff or top-2 is broken by a sudden-death question"
+    ],
+    "reg_tip": "Team of 2 to 4 members. Replaces last year's Technical Puzzle Clash.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "3:00 PM",
+        "end": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "wordsprint",
+    "category": "Technical",
+    "name": "WordSprint",
+    "subtitle": "3-Task Tech Puzzle Hunt",
+    "summary": "Complete Aptitude, Core CS, and Coding tasks to unlock and submit a hidden secret word first.",
+    "participation": "Team of 1–3",
+    "format": "team",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "Web App",
+    "venue": "L303, L210",
+    "rounds": [
+      {
+        "title": "Single Round — 3 Tasks to Unlock the Secret Word (1 hour)",
+        "details": "Complete Task 1 (Aptitude: quantitative & reasoning), Task 2 (Core CS fundamentals), and Task 3 (Coding in any preferred language). Teams only see task status until all 3 are finished, which unlocks the secret word. Wrong attempts add time penalties."
+      }
+    ],
+    "judging": [
+      "Lowest total time (start signal to correct secret word submission + penalties)",
+      "Top 2 teams selected: Winner & Runner"
+    ],
+    "reg_tip": "Can participate solo or in a team of up to 3 members. Replaces Pixel Decode Quest.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "2:00 PM",
+        "end": "3:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "cyber-quest-ctf",
+    "category": "Technical",
+    "name": "CyberQuest CTF",
+    "subtitle": "Capture The Flag Cybersecurity Challenge",
+    "summary": "Solve hands-on Cryptography, Forensics, Web Security, and OSINT challenges to capture flags.",
+    "participation": "Team of 1–2",
+    "format": "team",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "CTFd Web Portal",
+    "venue": "L103, L210",
+    "rounds": [
+      {
+        "title": "Single Round — Live CTF (1 hour)",
+        "details": "Tackle practical security challenges across Cryptography, Forensics, Web Security, and OSINT on the dedicated CTFd portal within the time limit."
+      }
+    ],
+    "judging": [
+      "Total number of flags captured / challenges solved",
+      "Submission timestamp serves as tie-breaker",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Participate solo or as a duo (1–2 members).",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "2:00 PM",
+        "end": "3:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "ai-imposter",
+    "category": "Technical",
+    "name": "AI Imposter",
+    "subtitle": "Real vs. AI-Generated Detection",
+    "summary": "Spot whether tricky images, text, and audio clips are human-made or AI-generated.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "Quizizz",
+    "venue": "L303, L308",
+    "rounds": [
+      {
+        "title": "Single Round — Detection & Clue Spotting (45 min)",
+        "details": "Analyze images, text passages, and audio samples on Quizizz to determine if they are real or AI-generated. Identify specific visual, textual, or audio artifacts for bonus points."
+      }
+    ],
+    "judging": [
+      "Accuracy in classifying real vs. AI-generated content",
+      "Ability to pinpoint suspicious AI patterns & inconsistencies",
+      "Completion speed",
+      "Top 2 selected: Winner & Runner"
+    ],
+    "reg_tip": "Individual entry. Bring sharp eyes and ears—bonus points reward spotting exact AI clues.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "12:00 PM",
+        "end": "1:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "marvel-dc-quiz",
+    "category": "Non-Technical",
+    "name": "Marvel/DC Quiz",
+    "subtitle": "Multiverse Mania & DC Dominion",
+    "summary": "Test your superhero universe knowledge across MCQs, character visuals, and movie clips.",
+    "participation": "Individual / Team",
+    "format": "solo",
+    "duration": "45 min",
+    "rounds_count": "Multi-Round",
+    "platform": "Offline (Projector & Audio)",
+    "venue": "LBCH",
+    "rounds": [
+      {
+        "title": "Multi-Round Quiz",
+        "details": "Covers superheroes, villains, dialogues, fictional locations, and iconic scenes through MCQs, image identification, movie clips, and audio snippets. Highest scorers advance to the final round."
+      }
+    ],
+    "judging": [
+      "Cumulative points across rounds",
+      "Top scorers in the final round win"
+    ],
+    "reg_tip": "Check the registration form for whether solo or duo slots are active for this quiz.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "12:15 PM",
+        "end": "1:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "treasure-hunt",
+    "category": "Non-Technical",
+    "name": "Treasure Hunt",
+    "subtitle": "Campus-Wide Clue & Riddle Race",
+    "summary": "Crack riddles, visit campus checkpoints in order, and race to uncover the hidden treasure.",
+    "participation": "Team Event",
+    "format": "team",
+    "duration": "5 hours",
+    "rounds_count": "Multi-Checkpoint",
+    "platform": "Offline (Campus-Wide)",
+    "venue": "Round 1: Main Block; Round 2: L102",
+    "rounds": [
+      {
+        "title": "Briefing & Checkpoint Trail (~5 hours)",
+        "details": "Initial registration and briefing at Main Block. Receive your first clue, visit approved campus checkpoints in exact order, and complete riddles/tasks at each stop to unlock the next clue."
+      }
+    ],
+    "judging": [
+      "Fastest team to complete all checkpoints in order and reach the final treasure",
+      "Strict adherence to campus boundaries and event rules"
+    ],
+    "reg_tip": "Long-duration event (~5 hours)—avoid registering for overlapping afternoon offline events.",
+    "schedule": [
+      {
+        "day": 1,
+        "round": "Round 1",
+        "start": "9:00 AM",
+        "end": "1:00 PM"
+      },
+      {
+        "day": 1,
+        "round": "Round 2",
+        "start": "2:00 PM",
+        "end": "3:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "movie-quiz",
+    "category": "Non-Technical",
+    "name": "Movie Mania",
+    "subtitle": "MovieMania",
+    "summary": "From classic Tamil cinema to modern blockbusters—identify scenes, dialogues, and songs.",
+    "participation": "Individual / Team",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "Multi-Round",
+    "platform": "Offline (Projector & Audio)",
+    "venue": "LBCH",
+    "rounds": [
+      {
+        "title": "Multi-Round Cinema Challenge",
+        "details": "Covers actors, directors, soundtracks, dialogues, and trivia across Tamil and other film industries via picture IDs, short video clips, audio snippets, and trivia rounds."
+      }
+    ],
+    "judging": [
+      "Cumulative round scores determine finalists and winners"
+    ],
+    "reg_tip": "Held at LBCH. Confirm solo/team format on the registration portal before submitting.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "4:00 PM",
+        "end": "5:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "sherlock-holmes",
+    "category": "Non-Technical",
+    "name": "Sherlock Holmes",
+    "subtitle": "Detective Diaries",
+    "summary": "Examine printed case files, witness statements, and timelines to crack a fictional mystery.",
+    "participation": "Individual / Team",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Investigation",
+    "platform": "Offline (Case Files)",
+    "venue": "L109, L110",
+    "rounds": [
+      {
+        "title": "Case Investigation (1 hour)",
+        "details": "Receive a dossier with incident reports, witness statements, photos, messages, and timelines. Connect the evidence (plus timed bonus clues) to deduce what happened and identify the culprit."
+      }
+    ],
+    "judging": [
+      "Accuracy of deduction and culprit identification",
+      "Logical reasoning, observation, and completion within time"
+    ],
+    "reg_tip": "Bring a pen. All case files and evidence sheets are provided at L110 / L109.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "2:00 PM",
+        "end": "3:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "typing-thunder",
+    "category": "Non-Technical",
+    "name": "Type Sprint",
+    "subtitle": "Turbo Type",
+    "summary": "Race the clock in a computer-lab typing showdown measuring WPM speed and accuracy.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "45 min",
+    "rounds_count": "Prelims + Finals",
+    "platform": "Computer Lab Typing Software",
+    "venue": "L303, L308, L210",
+    "rounds": [
+      {
+        "title": "Prelims & Final Sprint (30–45 min)",
+        "details": "Type assigned passages on lab computers within a fixed time limit. Top performers from the preliminary round advance to a tougher final passage."
+      }
+    ],
+    "judging": [
+      "Combined scoring of Words Per Minute (WPM) and typing accuracy"
+    ],
+    "reg_tip": "Individual entry only. Lab systems with keyboards are provided at L303, L308, and L210.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "3:00 PM",
+        "end": "3:45 PM"
+      }
+    ]
+  },
+  {
+    "id": "recall-rumble",
+    "category": "Non-Technical",
+    "name": "Blink & Think",
+    "subtitle": "Memory Matrix",
+    "summary": "Put your observation, focus, and recall to the test across 3 high-pressure memory rounds.",
+    "participation": "Team of 2",
+    "format": "team",
+    "duration": "1 hour 30 min",
+    "rounds_count": "3 Rounds",
+    "platform": "Offline (Projector & Props)",
+    "venue": "L109, L110",
+    "rounds": [
+      {
+        "title": "Round 1 — Mind Maze",
+        "details": "Observe a busy scene (market, office, station) for 20–25s, complete a 5–10s distraction task (math/reverse words), then answer detailed memory & logic questions."
+      },
+      {
+        "title": "Round 2 — Card Match Duel",
+        "details": "Two teams compete head-to-head: Member 1 answers a logic/memory question to earn Member 2 a turn flipping matching memory cards. Highest matched pairs wins."
+      },
+      {
+        "title": "Round 3 — Sequence Shuffle",
+        "details": "Memorize a 15-object sequence in 20s, survive a 5–10s math distraction while organizers shuffle the objects, then restore the exact order as fast as possible."
+      }
+    ],
+    "judging": [
+      "Accuracy of recalled details, matched pairs, and restored sequence",
+      "Completion speed in the final round"
+    ],
+    "reg_tip": "Strictly 2 members per team. Register both team members together.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "9:00 AM",
+        "end": "10:30 AM"
+      }
+    ]
+  },
+  {
+    "id": "audio-arena",
+    "category": "Non-Technical",
+    "name": "Audio Arena",
+    "subtitle": "Echo Quest",
+    "summary": "Identify songs from short clips, hummed tunes, BGMs, and reversed audio tracks.",
+    "participation": "Individual / Team",
+    "format": "solo",
+    "duration": "1 hour 45 min",
+    "rounds_count": "Multi-Round",
+    "platform": "Offline (Audio System)",
+    "venue": "LBCH",
+    "rounds": [
+      {
+        "title": "Multi-Round Audio Challenge (2 hours)",
+        "details": "Escalating rounds featuring short song clips, familiar hummed tunes, background music (BGM) recognition, and decoded reversed audio tracks."
+      }
+    ],
+    "judging": [
+      "Highest cumulative points across all audio rounds"
+    ],
+    "reg_tip": "Check portal for team/solo selection.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "10:30 AM",
+        "end": "12:15 PM"
+      }
+    ]
+  },
+  {
+    "id": "poster-design",
+    "category": "Non-Technical",
+    "name": "Poster Design",
+    "subtitle": "Visual Storytelling & Graphic Design",
+    "summary": "Transform an on-the-spot theme into a compelling digital or hand-drawn poster.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "Canva / Digital or Manual Sheets",
+    "venue": "L103, IT310, L210",
+    "rounds": [
+      {
+        "title": "Design Sprint (1 hour)",
+        "details": "Create an original poster based on the revealed theme using lab systems/design tools (e.g., Canva) or manual drawing stationery."
+      }
+    ],
+    "judging": [
+      "Creativity and originality",
+      "Visual presentation and clarity of message"
+    ],
+    "reg_tip": "Check whether you're opting for digital (lab) or manual mode on arrival.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "11:30 AM",
+        "end": "12:30 PM"
+      }
+    ]
+  },
+  {
+    "id": "selling-showdown",
+    "category": "Non-Technical",
+    "name": "Selling Showdown",
+    "subtitle": "The Pitch Masters",
+    "summary": "Think on your feet and deliver a persuasive sales pitch for an unusual product or idea.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "1 hour",
+    "rounds_count": "1 Round",
+    "platform": "Offline (Stage / Mic)",
+    "venue": "L110",
+    "rounds": [
+      {
+        "title": "Live Sales Pitch (1 hour)",
+        "details": "Receive a product or idea and pitch it convincingly to the audience and judges within the allotted timer, turning even an ordinary item into a must-buy."
+      }
+    ],
+    "judging": [
+      "Creativity and unique angle",
+      "Confidence, communication, presentation, and persuasion"
+    ],
+    "reg_tip": "Held at L110. No slides required—just quick thinking and stage presence.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "10:15 AM",
+        "end": "11:15 AM"
+      }
+    ]
+  },
+  {
+    "id": "attack-on-anime",
+    "category": "Non-Technical",
+    "name": "Attack on Anime",
+    "subtitle": "Anime Odyssey",
+    "summary": "Prove your otaku mastery across classics and modern anime hits in a multi-round quiz.",
+    "participation": "Individual / Team",
+    "format": "solo",
+    "duration": "1.5 hours",
+    "rounds_count": "Multi-Round",
+    "platform": "Offline (Projector & Audio)",
+    "venue": "IT306, IT307",
+    "rounds": [
+      {
+        "title": "Multi-Round Anime Quiz (1.5 hours)",
+        "details": "Covers series from classics like Sailor Moon to hits like Naruto across MCQs, character image IDs, title guesses, and short video/audio clips."
+      }
+    ],
+    "judging": [
+      "Cumulative points across rounds; top scorers advance to the finals"
+    ],
+    "reg_tip": "Held at IT 306 & IT 307.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "3:00 PM",
+        "end": "4:30 PM"
+      }
+    ]
+  },
+  {
+    "id": "cryptera-coding-contest",
+    "category": "Flagship",
+    "name": "Cryptera Coding Contest",
+    "subtitle": "The Code Cup",
+    "summary": "Enter the Duelling Arena and turn tricky problems into working code.",
+    "participation": "TBA",
+    "format": "In person",
+    "duration": "2 hours",
+    "rounds_count": "TBA",
+    "platform": "TBA",
+    "venue": "IT442, IT443, IT444",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "10:30 AM",
+        "end": "12:30 PM"
+      }
+    ]
+  },
+  {
+    "id": "project-expo",
+    "category": "Flagship",
+    "name": "Project Expo (Hackathon)",
+    "subtitle": "The Inventors’ Hall of Magic",
+    "summary": "Bring an idea to life and show the castle how your prototype works.",
+    "participation": "TBA",
+    "format": "In person",
+    "duration": "TBA",
+    "rounds_count": "TBA",
+    "platform": "TBA",
+    "venue": "TBA",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": []
+  },
+  {
+    "id": "paper-presentation",
+    "category": "Flagship",
+    "name": "Paper Presentation",
+    "subtitle": "The Scholars’ Scrolls",
+    "summary": "Take the floor in the Great Hall and present your research.",
+    "participation": "TBA",
+    "format": "In person",
+    "duration": "TBA",
+    "rounds_count": "TBA",
+    "platform": "TBA",
+    "venue": "TBA",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": []
+  },
+  {
+    "id": "pc-building",
+    "category": "Flagship",
+    "name": "PC Building",
+    "subtitle": "The Art of Assembly",
+    "summary": "Choose your components and fit them together to build a working PC.",
+    "participation": "TBA",
+    "format": "In person",
+    "duration": "1 hour",
+    "rounds_count": "TBA",
+    "platform": "TBA",
+    "venue": "IT214",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "9:15 AM",
+        "end": "10:15 AM"
+      }
+    ]
+  },
+  {
+    "id": "ipl-auction",
+    "category": "Flagship",
+    "name": "IPL Auction",
+    "subtitle": "The Galleon Vault · Cricket Franchise Bidding",
+    "summary": "Manage a virtual budget, outbid rival franchises, and assemble the most balanced IPL squad.",
+    "participation": "Team of 1–5",
+    "format": "team",
+    "duration": "1 hour 30 min",
+    "rounds_count": "Live Auction",
+    "platform": "Offline (Live Auctioneer)",
+    "venue": "L102",
+    "rounds": [
+      {
+        "title": "Simulated Franchise Auction (1.5–2 hours)",
+        "details": "Each franchise gets a fixed virtual budget and bids on players grouped by role (batsmen, bowlers, all-rounders, wicketkeepers) introduced one by one. Must meet squad size and role limits within budget."
+      }
+    ],
+    "judging": [
+      "Overall squad balance and player selection",
+      "Strategic bidding and effective budget utilization"
+    ],
+    "reg_tip": "Play solo or as a team of up to 5 members.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "2:00 PM",
+        "end": "3:30 PM"
+      }
+    ]
+  },
+  {
+    "id": "escape-room",
+    "category": "Flagship",
+    "name": "Escape Room",
+    "subtitle": "The Locked Chamber",
+    "summary": "Follow the clues, solve the puzzles and find the way out of a sealed chamber.",
+    "participation": "TBA",
+    "format": "In person",
+    "duration": "TBA",
+    "rounds_count": "TBA",
+    "platform": "TBA",
+    "venue": "TBA",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": []
+  },
+  {
+    "id": "chess",
+    "category": "Flagship",
+    "name": "Chess",
+    "subtitle": "Wizard’s Chess · 5-Minute Blitz Knockout",
+    "summary": "Outsmart opponents in fast-paced 5-minute Blitz matches with 1+0 Bullet tie-breakers.",
+    "participation": "Individual",
+    "format": "solo",
+    "duration": "2 hours",
+    "rounds_count": "Knockout",
+    "platform": "Offline (Chess Boards & Clocks)",
+    "venue": "L102",
+    "rounds": [
+      {
+        "title": "5-Min Blitz Knockout",
+        "details": "Standard chess rules with 5 minutes per player on the clock. Knockout progression; any drawn match is immediately decided by a 1-minute Bullet (1+0, no increment) tie-breaker."
+      }
+    ],
+    "judging": [
+      "Match winner advances each round",
+      "Final 1v1 decides the champion"
+    ],
+    "reg_tip": "Individual entry.",
+    "schedule": [
+      {
+        "day": 1,
+        "start": "2:00 PM",
+        "end": "4:00 PM"
+      }
+    ]
+  },
+  {
+    "id": "free-fire",
+    "category": "Flagship",
+    "name": "Free Fire (Online)",
+    "subtitle": "The Last Wand Standing",
+    "summary": "Join the online Free Fire battle and fight to survive the shrinking safe zone.",
+    "participation": "TBA",
+    "format": "Online",
+    "duration": "TBA",
+    "rounds_count": "TBA",
+    "platform": "Free Fire",
+    "venue": "Online",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": []
+  },
+  {
+    "id": "bgmi",
+    "category": "Flagship",
+    "name": "BGMI (Online)",
+    "subtitle": "The Battlegrounds Cup",
+    "summary": "Drop into BGMI online, gather supplies and plan your route to the final circle.",
+    "participation": "TBA",
+    "format": "Online",
+    "duration": "TBA",
+    "rounds_count": "TBA",
+    "platform": "BGMI",
+    "venue": "Online",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Participation and registration details will be announced.",
+    "schedule": []
+  },
+  {
+    "id": "carrom-clash",
+    "category": "Flagship",
+    "name": "Carrom Clash",
+    "subtitle": "",
+    "summary": "Rules to be announced.",
+    "participation": "TBA",
+    "format": "TBA",
+    "duration": "3 hours",
+    "rounds_count": "TBA",
+    "platform": "Offline",
+    "venue": "L102",
+    "rounds": [],
+    "judging": [],
+    "reg_tip": "Separate registration required. Details to be announced.",
+    "schedule": [
+      {
+        "day": 2,
+        "start": "9:15 AM",
+        "end": "12:15 PM"
+      }
+    ]
+  },
+  {
+    "id": "music-mania",
+    "category": "Online",
+    "name": "Music Mania",
+    "subtitle": "Melody Mayhem",
+    "summary": "Submit a video recording of your singing or instrumental performance from anywhere.",
+    "participation": "Individual (Online)",
+    "format": "online",
+    "duration": "Online Submission",
+    "rounds_count": "1 Submission",
+    "platform": "Online Portal",
+    "venue": "Online",
+    "rounds": [
+      {
+        "title": "Video Submission",
+        "details": "Record and submit a clear video performance of your singing or instrumental piece as per the published event schedule and guidelines."
+      }
+    ],
+    "judging": [],
+    "reg_tip": "Online event—no campus travel needed. Watch for the submission deadline & link after registering.",
+    "schedule": []
+  },
+  {
+    "id": "artistic-auras",
+    "category": "Online",
+    "name": "Artistic Auras",
+    "subtitle": "Original Artwork Showcase",
+    "summary": "Create an original drawing, sketch, or painting and submit a clear photo or digital copy.",
+    "participation": "Individual (Online)",
+    "format": "online",
+    "duration": "Online Submission",
+    "rounds_count": "1 Submission",
+    "platform": "Online Portal",
+    "venue": "Online",
+    "rounds": [
+      {
+        "title": "Artwork Submission",
+        "details": "Create an original artwork expressing emotion and imagination, and submit a clear high-resolution photograph or digital file."
+      }
+    ],
+    "judging": [],
+    "reg_tip": "Ensure your artwork is 100% original and photographed in good lighting.",
+    "schedule": []
+  },
+  {
+    "id": "rhyme-and-rhythm",
+    "category": "Online",
+    "name": "Rhyme and Rhythm",
+    "subtitle": "Wordplay Wonders",
+    "summary": "Showcase original poetry, rap, or spoken-word performances in the prescribed format.",
+    "participation": "Individual (Online)",
+    "format": "online",
+    "duration": "Online Submission",
+    "rounds_count": "1 Submission",
+    "platform": "Online Portal",
+    "venue": "Online",
+    "rounds": [
+      {
+        "title": "Literary / Spoken-Word Submission",
+        "details": "Submit an original poem, rap, or spoken-word piece in the prescribed format before the submission deadline."
+      }
+    ],
+    "judging": [],
+    "reg_tip": "Must be original work. Keep your submission ready in the format specified post-registration.",
+    "schedule": []
+  },
+  {
+    "id": "cinematic-snippets",
+    "category": "Online",
+    "name": "Cinematic Snippets",
+    "subtitle": "Reels, Comedy & Short Skits",
+    "summary": "Produce an original reel, stand-up comedy clip, movie recreation, or short skit.",
+    "participation": "Online Entry",
+    "format": "online",
+    "duration": "Online Submission",
+    "rounds_count": "1 Submission",
+    "platform": "Online Portal",
+    "venue": "Online",
+    "rounds": [
+      {
+        "title": "Video / Reel Submission",
+        "details": "Create and submit an original reel, comedy bit, movie recreation, or short skit following the official event guidelines."
+      }
+    ],
+    "judging": [],
+    "reg_tip": "Check video duration and format guidelines sent after registration.",
+    "schedule": []
+  },
+  {
+    "id": "shutterbug-showcase",
+    "category": "Online",
+    "name": "Shutterbug Showcase",
+    "subtitle": "Lens Legends",
+    "summary": "Submit original photographs that tell a story and frame your unique perspective.",
+    "participation": "Individual (Online)",
+    "format": "online",
+    "duration": "Online Submission",
+    "rounds_count": "1 Submission",
+    "platform": "Online Portal",
+    "venue": "Online",
+    "rounds": [
+      {
+        "title": "Photography Submission",
+        "details": "Submit original photographs captured by you—from macro details to landscapes—adhering to the event's submission guidelines."
+      }
+    ],
+    "judging": [],
+    "reg_tip": "Only original photos clicked by the participant are accepted.",
+    "schedule": []
+  }
+]

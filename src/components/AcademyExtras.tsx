@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FACULTY_PORTRAITS } from '../data/symposiumData';
+import { MemberPortrait, MemberDetails } from './MemberProfile';
 import { X } from 'lucide-react';
 
-export const opening = '2027-02-19T08:15:00+05:30';
+import { eventDates, opening } from '../data/programme';
 export function Countdown() {
   const [now, time] = useState(Date.now);
   const clock = useRef<HTMLDivElement>(null);
@@ -30,18 +31,7 @@ export function Countdown() {
         />
       </span>
       <div>
-        <small>
-          Provisional ·{' '}
-          {new Date(opening).toLocaleString('en-GB', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            timeZone: 'Asia/Kolkata',
-          })}{' '}
-          IST
-        </small>
+        <small>{eventDates} · 8:15 AM IST</small>
         <div role="timer">
           {left
             ? [86400, 3600, 60, 1].map((unit, i) => (
@@ -88,13 +78,13 @@ export function Portrait({
           >
             <X />
           </button>
-          <span className="seal">{person.initials}</span>
+          <MemberPortrait p={person} />
           <h2>{person.name}</h2>
           <p>
             {person.role} · {person.department}
           </p>
-          <blockquote>“{person.quote}”</blockquote>
-          <small>Provisional · Awaiting CIT confirmation</small>
+          <MemberDetails p={person} />
+          <small>Office Bearers · CRYPTERA 2K27</small>
         </div>
       )}
     </dialog>

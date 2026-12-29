@@ -2,21 +2,21 @@
 
 React 19, TypeScript, Vite, Three.js and Express. Use Node 24+ with node:sqlite (tested on Node 26.15.0). Use npm and package-lock.json. The original bun.lock predates the redesign.
 
-## Local use
+## Running locally on Windows
 
-```sh
-npm ci
-npm run lint
-npm test
-npm run build
-npm start
-```
+Open PowerShell in the project root with Node 24 installed. On a fresh checkout run npm.cmd ci once. For normal development run
 
-Visit http://127.0.0.1:4173. The default server has registration disabled. For UI development, use npm run dev -- --host 127.0.0.1 on port 3000. Vite proxies /api to the local Express server on port 4173. Run npm start alongside the development server for registration. See [the refinement report](qa/refinement/REPORT.md).
+    npm.cmd run dev -- --host 127.0.0.1
+
+Open http://127.0.0.1:3000 or the Local URL printed by Vite. Leave the terminal open. Press Ctrl+C to stop the server **before** reinstalling dependencies. On Windows a running server can lock lightningcss and interrupt npm ci. If Vite is missing after EPERM, stop the project's Vite and Playwright servers and rerun npm.cmd ci.
+
+The public programme works without a backend. Vite proxies /api to port 8787. Install the separate backend dependencies with npm.cmd ci --prefix backend before running npm.cmd run lint. Run npm.cmd test for unit tests and npx.cmd playwright test for browser checks.
+
+For a local production build run npm.cmd run build and then npm.cmd start. Express serves dist on http://127.0.0.1:4173 with registration disabled by default. Rebuild after source changes.
 
 ## Publishing
 
-1. Review src/data/symposiumData.ts with CIT. All inherited events, room names, rules, team entries, notices, prizes and dates are draft data. Review the opening time and sponsors in src/components/AcademyExtras.tsx and the contact strip. Keep dates consistent with the schedule clock, which assumes a February 19–20 programme in India. The campus diagram is schematic. The second map navigates virtual rooms.
+1. Review src/data/symposiumData.ts with CIT. All inherited events, room names, rules, team entries, notices, prizes and dates are draft data. Review the opening time and sponsors in src/components/AcademyExtras.tsx and the contact strip. Keep dates consistent with the schedule clock, which assumes a January 29–30 programme in India. The campus diagram is a placeholder. Edit event details and schedule slots in src/data/events.json. An empty schedule keeps an event in the pending group. Edit officeBearers and registration settings in src/data/programme.ts.
 2. Clear artwork rights, event branding, real names and quotes. Obtain approved terms, privacy notice, contact and retention policy. Replace preview messaging only after approval.
 3. Build using npm ci and npm run build. Keep runtime TypeScript, tsx and dependencies available. Deploy the Node server behind an HTTPS reverse proxy on the same host, forwarding to loopback PORT (default 4173). Apply per-client rate limiting at the edge. The app limits JSON requests to 8 KiB and 30 submissions per source address per minute. It ignores forwarded IP headers, so proxy users share the app limit. Size this appropriately before launch.
 4. Only for approved, single-submission registration without payments, set REGISTRATION_OPEN=true and REGISTRATION_DB to an absolute SQLite filename on a persistent private volume outside this project and any static directory. Restrict access to the service account, encrypt the volume, and arrange backups and deletion. Run a single server instance. No secrets belong in VITE variables. Never use :memory: for live registrations.

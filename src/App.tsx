@@ -1,3 +1,5 @@
+import { Programme, EventDetails } from './components/Programme';
+import { catalogue, events, type Volume } from './data/programme';
 import { usePhoneLayout } from './hooks/usePhoneLayout';
 import { Invitation, Wand } from './components/Invitation';
 import { Countdown, Portrait } from './components/AcademyExtras';
@@ -15,7 +17,6 @@ import { Hall, SkyNav, preference, remember, Mixer } from './components/Hall';
 import { MotionConfig } from 'framer-motion';
 import {
   SECTION_ORDER,
-  SYMPOSIUM_EVENTS,
   type SectionId,
   type SymposiumEvent,
 } from './data/symposiumData';
@@ -25,28 +26,17 @@ import {
   type MascotContext,
 } from './wizard/mascotStateMachine';
 const World = lazy(() => import('./world/World'));
-import { GrimoireCard, GrimoireModal } from './components/GrimoireCard';
-import { EnchantedChessArena } from './components/EnchantedChessArena';
-import { PotionLabSection } from './components/PotionLabSection';
 import { OracleChamber } from './components/OracleChamber';
-import { OwlTowerSection } from './components/OwlTowerSection';
-import { RegistrationScroll } from './components/RegistrationScroll';
 import { AcademyMapModal } from './components/AcademyMapModal';
 import {
   OwlNotification,
   type NotificationMessage,
 } from './components/OwlNotification';
 import { MascotWhisperBubble } from './components/MascotWhisperBubble';
-import {
-  EnchantedScheduleClock,
-  PeekingCreature,
-} from './components/MagicalSystems';
+import { PeekingCreature } from './components/MagicalSystems';
 import {
   STORAGE_KEY_BOOKMARKS,
   STORAGE_KEY_ORB_SCORE,
-  loadSavedPasses,
-  savePasses,
-  type RegistrationRecord,
 } from './utils/registration';
 import type {
   SecretSpellId,
@@ -55,6 +45,13 @@ import type {
 } from './utils/recommender';
 import { academyAudio } from './utils/audio';
 
+// Additional programme pages share existing physical rooms.
+function castleRoom(id: SectionId): SectionId {
+  if (id === 'pass') return 'library';
+  if (id === 'developers' || id === 'contact' || id === 'sponsors')
+    return 'owl-tower';
+  return id;
+}
 const STORAGE_KEY_CREATURES = 'cryptera_2027_creatures_v1';
 
 function readInitialBookmarks(): string[] {
@@ -121,18 +118,13 @@ export default function App() {
   const [portrait, setPortrait] = useState<number | null>(null);
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState(false);
+  const [instantHome, setInstantHome] = useState(false);
   const [destination, setDestination] = useState<SectionId>('great-hall');
 
   const [activeSection, setActiveSection] = useState<SectionId>('great-hall');
   const [mapOpen, setMapOpen] = useState(false);
   const [openEvent, setOpenEvent] = useState<SymposiumEvent | null>(null);
-  const [libraryFilter, setLibraryFilter] = useState<
-    'all' | 'ravenclaw' | 'slytherin' | 'hufflepuff'
-  >('all');
   const [bookmarks, setBookmarks] = useState<string[]>(readInitialBookmarks);
-  const [selectedForReg, setSelectedForReg] = useState<string[]>([]);
-  const [savedPasses, setSavedPasses] =
-    useState<RegistrationRecord[]>(loadSavedPasses);
   const [orbScore, setOrbScore] = useState<number>(readInitialOrbScore);
   const [creatureScore, setCreatureScore] = useState<number>(
     readInitialCreatureScore,
@@ -284,7 +276,7 @@ export default function App() {
         const el = document.getElementById(id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        const center = rect.top + rect.height * 0.35;
+        const center = Math.max(rect.top, Math.min(probeY, rect.bottom));
         const dist = Math.abs(center - probeY);
         if (
           rect.top <= window.innerHeight * 0.72 &&
@@ -380,7 +372,8 @@ export default function App() {
   // Keep the current room reachable when the graphics context is lost.
   useEffect(() => {
     if (webglReady || !gatesOpen || reading) return;
-    document.getElementById(registering ? 'register' : destination)
+    document
+      .getElementById(destination)
       ?.scrollIntoView({ behavior: 'instant' });
   }, [webglReady, gatesOpen]);
   useEffect(() => {
@@ -391,48 +384,23 @@ export default function App() {
         !document.querySelector('dialog[open],[role=dialog]')
       ) {
         setDetail(false);
-        setRegistering(false);
-        origin.current = null;
+        setDestination(castleRoom(destination));
         window.dispatchEvent(new Event('cancel-schedule'));
       }
     };
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
-  }, [panel]);
-  const origin = useRef<{
-    room: SectionId;
-    detail: boolean;
-    castle: boolean;
-    top: number;
-    event: SymposiumEvent | null;
-    focus: HTMLElement | null;
-  } | null>(null);
-  const [registering, setRegistering] = useState(false);
-  function readSection(id: SectionId) {
-    if (id !== 'register' && registering) {
-      setRegistering(false);
-      origin.current = null;
-      window.dispatchEvent(new Event('cancel-schedule'));
-    }
-    if (id === 'register' && (!registering || openEvent)) {
-      origin.current = {
-        room: inCastle ? destination : activeSection,
-        detail,
-        castle: inCastle,
-        top: panel
-          ? document.getElementById('main-content')!.scrollTop
-          : window.scrollY,
-        event: openEvent,
-        focus: document.activeElement as HTMLElement,
-      };
-      setRegistering(true);
-    }
+  }, [panel, destination]);
+  const [initialVolume, setInitialVolume] = useState<Volume | null>(null);
+  function readSection(id: SectionId, volume: Volume | null = null) {
+    setInstantHome(false);
+    setInitialVolume(volume);
     if (!inCastle) {
       scrollSection(id);
       return;
     }
     setDetail(true);
-    if (id !== 'register') setDestination(id);
+    setDestination(id);
     setActiveSection(id);
     requestAnimationFrame(() => {
       const main = document.getElementById('main-content');
@@ -440,13 +408,25 @@ export default function App() {
       main?.focus({ preventScroll: true });
     });
   }
+  useEffect(() => {
+    if (!gatesOpen) return;
+    function openLegacyBook() {
+      if (!/^#(arena|flagship|flagship-events)$/i.test(location.hash)) return;
+      readSection('library', 'Flagship');
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    openLegacyBook();
+    window.addEventListener('hashchange', openLegacyBook);
+    return () => window.removeEventListener('hashchange', openLegacyBook);
+  }, [gatesOpen, inCastle, scrollSection]);
+
   const navigateToSection = useCallback(
-    (section: SectionId) => {
+    (section: SectionId, instant = false) => {
+      setInstantHome(instant);
       window.dispatchEvent(new Event('cancel-schedule'));
-      origin.current = null;
-      setRegistering(false);
+      setInitialVolume(null);
       setDestination(section);
-      if (!webglReady || reading) {
+      if (!webglReady) {
         scrollSection(section);
         return;
       }
@@ -461,23 +441,23 @@ export default function App() {
   const returnToCastle = () => {
     setReading(false);
     setDetail(false);
-    setRegistering(false);
-    origin.current = null;
     window.dispatchEvent(new Event('cancel-schedule'));
-    const room = reading ? activeSection : destination;
+    const room = castleRoom(reading ? activeSection : destination);
     setDestination(room);
     setActiveSection(room);
     activeSectionRef.current = room;
     window.scrollTo({ top: 0, behavior: 'instant' });
     requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('.sky .brand')?.focus({ preventScroll: true });
+      document
+        .querySelector<HTMLElement>('.sky .brand')
+        ?.focus({ preventScroll: true });
     });
   };
   const programme = (id: SectionId) => {
+    setInitialVolume(id === 'arena' ? 'Flagship' : null);
+    if (id === 'arena') id = 'library';
     setDetail(false);
     setDestination(id);
-    setRegistering(false);
-    origin.current = null;
     setReading(true);
     finish();
     requestAnimationFrame(() => {
@@ -522,7 +502,7 @@ export default function App() {
         });
         const card =
           cards.find((el) => el.matches(':hover,:focus-within')) ?? cards[0];
-        const event = SYMPOSIUM_EVENTS.find((e) => e.id === card?.dataset.tome);
+        const event = catalogue.find((e) => e.id === card?.dataset.tome);
         if (!event || seen.current.has(event.id)) return;
         mascotRef.current = mascotReducer(mascotRef.current, {
           type: 'FOCUS_EVENT',
@@ -592,14 +572,6 @@ export default function App() {
       return next;
     });
     academyAudio.playSpellChime();
-  }, []);
-
-  const handleToggleSelectForReg = useCallback((eventId: string) => {
-    setSelectedForReg((prev) =>
-      prev.includes(eventId)
-        ? prev.filter((id) => id !== eventId)
-        : [...prev, eventId],
-    );
   }, []);
 
   const addStar = () =>
@@ -705,47 +677,6 @@ export default function App() {
     [showNotice, syncMascotUi, triggerBurst],
   );
 
-  const handleRegisterSuccess = useCallback(() => {
-    academyAudio.playWaxStamp();
-    triggerBurst(0xffe08a);
-    mascotRef.current = mascotReducer(mascotRef.current, {
-      type: 'REGISTER_SUCCESS',
-      nowMs: Date.now(),
-    });
-    syncMascotUi();
-    showNotice(
-      'Registration recorded',
-      'Your receipt is available in Registration.',
-      'success',
-    );
-    const back = origin.current;
-    origin.current = null;
-    setRegistering(false);
-    if (!back) return;
-    setDetail(back.detail);
-    setDestination(back.room);
-    setActiveSection(back.room);
-    activeSectionRef.current = back.room;
-    setOpenEvent(back.event);
-    requestAnimationFrame(() => {
-      const target =
-        back.castle && back.detail
-          ? document.getElementById('main-content')
-          : window;
-      target?.scrollTo({ top: back.top, behavior: 'instant' });
-      if (!back.event && back.focus?.isConnected)
-        back.focus.focus({ preventScroll: true });
-    });
-  }, [showNotice, syncMascotUi, triggerBurst]);
-
-  const handleDeletePass = useCallback((passId: string) => {
-    setSavedPasses((prev) => {
-      const next = prev.filter((p) => p.passId !== passId);
-      savePasses(next);
-      return next;
-    });
-  }, []);
-
   useEffect(() => {
     if (!gatesOpen || preference('sound', 'off') !== 'on') return;
     function resume(e: PointerEvent) {
@@ -764,14 +695,11 @@ export default function App() {
     if (next) academyAudio.playSpellChime();
   };
 
-  const libraryEvents = SYMPOSIUM_EVENTS.filter((e) => {
-    if (e.category !== 'technical') return false;
-    if (libraryFilter === 'all') return true;
-    return e.house === libraryFilter;
-  });
-
   return (
-    <div data-phone={phone || undefined} className="relative min-h-screen bg-[#0C0E14] text-[#EDE4D3]">
+    <div
+      data-phone={phone || undefined}
+      className="relative min-h-screen bg-[#0C0E14] text-[#EDE4D3]"
+    >
       {!gatesOpen && (
         <Invitation
           finish={finish}
@@ -827,19 +755,23 @@ export default function App() {
           >
             <World
               phone={phone}
-              index={SECTION_ORDER.indexOf(destination)}
+              index={SECTION_ORDER.indexOf(castleRoom(destination))}
+              instantHome={instantHome}
               go={navigateToSection}
-              read={() => readSection(destination)}
-              open={handleOpenEvent}
+              read={() => {
+                if (destination === 'great-hall') navigateToSection('library');
+                else if (destination === 'arena') readSection('library', 'Flagship');
+                else readSection(destination);
+              }}
+              open={(item) => {
+                if ('volume' in item) {
+                  academyAudio.playParchmentFlip();
+                  readSection('library', item.volume);
+                } else handleOpenEvent(item);
+              }}
               quality={tier}
               adapt={quality === 'Auto' ? setTier : undefined}
-              register={(event) => {
-                if (event)
-                  setSelectedForReg((ids) =>
-                    ids.includes(event.id) ? ids : [...ids, event.id],
-                  );
-                readSection('register');
-              }}
+              register={() => readSection('register')}
               portrait={setPortrait}
               guide={guide}
               still={reducedMotion}
@@ -855,11 +787,15 @@ export default function App() {
           </Suspense>
         </Recovery>
       )}
-      {((reading && webglReady) || panel) && (
-        <button
-          className="backworld"
+      {panel && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[9] cursor-pointer"
           onClick={returnToCastle}
-        >
+        />
+      )}
+      {((reading && webglReady) || panel) && (
+        <button className="backworld" onClick={returnToCastle}>
           ← Return to castle
         </button>
       )}
@@ -869,11 +805,8 @@ export default function App() {
         <SkyNav
           phone={phone}
           go={(id) => {
-            if (id === 'register' || (phone && id !== 'great-hall')) {
-              readSection(id);
-            } else {
-              navigateToSection(id);
-            }
+            if (id === 'great-hall') navigateToSection(id, true);
+            else readSection(id);
           }}
           current={inCastle ? destination : activeSection}
           open={handleOpenEvent}
@@ -938,9 +871,7 @@ export default function App() {
                     document
                       .querySelector<HTMLDialogElement>('dialog[open]')
                       ?.close();
-                    inCastle
-                      ? programme(destination)
-                      : returnToCastle();
+                    inCastle ? programme(destination) : returnToCastle();
                   }}
                 >
                   {inCastle
@@ -951,7 +882,7 @@ export default function App() {
               {guide !== 'Off' && (
                 <p className="mt-4 text-sm text-amber-100">
                   {mascotUi.whisper ||
-                    'Use Schedule to search all rooms by subject, event or date.'}
+                    'Use Search events to find an event or venue.'}
                 </p>
               )}
               <button
@@ -971,19 +902,14 @@ export default function App() {
 
         <main
           tabIndex={-1}
-          data-room={
-            panel ? (registering ? 'register' : destination) : undefined
-          }
+          data-room={panel ? destination : undefined}
           hidden={inCastle && !panel}
           id="main-content"
           className="relative z-10"
         >
           {!inCastle && (
             <Hall
-              explore={() => {
-                if (phone) window.dispatchEvent(new Event('open-schedule'));
-                else navigateToSection('library');
-              }}
+              explore={() => navigateToSection('library')}
               go={navigateToSection}
               map={() => setMapOpen(true)}
               audio={audioOn}
@@ -993,111 +919,10 @@ export default function App() {
             />
           )}
           {!inCastle && <Countdown />}
-          {/* CHAPTER I: The Grand Library (Technical Events) */}
-          <section
-            id="library"
-            aria-labelledby="library-heading"
-            className="relative overflow-hidden border-t border-[#D4A853]/15 py-24 sm:py-28"
-          >
-            <div className="relative z-10 mx-auto max-w-6xl px-6">
-              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                <div className="max-w-2xl">
-                  <p className="text-xs font-medium tracking-[0.22em] text-[#D4A853]">
-                    CHAPTER I · THE GRAND LIBRARY
-                  </p>
-                  <h2
-                    id="library-heading"
-                    className="font-display text-balance mt-2 text-3xl font-semibold text-[#F6ECDA] sm:text-4xl"
-                  >
-                    Technical Event Grimoires
-                  </h2>
-                  <p className="mt-3 text-base leading-relaxed text-[#CFC3AE]">
-                    {phone
-                      ? 'Tap a book for rules, timings and venue.'
-                      : 'Hover to levitate each tome, or click to turn its parchment pages and inspect full rules and schedules.'}
-                  </p>
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Filter technical events by guild"
-                  className="flex flex-wrap gap-1.5 rounded-sm border border-[#D4A853]/25 bg-[#12151E] p-1"
-                >
-                  {(
-                    [
-                      ['all', 'All'],
-                      ['ravenclaw', 'Aether'],
-                      ['slytherin', 'Obsidian'],
-                      ['hufflepuff', 'Brass'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={libraryFilter === key}
-                      onClick={() => setLibraryFilter(key)}
-                      className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        libraryFilter === key
-                          ? 'bg-[#C99B49] text-[#140F0A]'
-                          : 'text-[#CFC3AE] hover:text-[#F6ECDA]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-                {libraryEvents.map((event) => (
-                  <GrimoireCard
-                    key={event.id}
-                    event={event}
-                    isBookmarked={bookmarks.includes(event.id)}
-                    isSelectedForReg={selectedForReg.includes(event.id)}
-                    onOpen={handleOpenEvent}
-                    onToggleBookmark={handleToggleBookmark}
-                  />
-                ))}
-              </div>
-
-              <EnchantedScheduleClock />
-            </div>
-          </section>
-
-          {/* CHAPTER II: Duelling Arena & Enchanted Chess */}
-          <EnchantedChessArena
-            bookmarks={bookmarks}
-            selectedForReg={selectedForReg}
-            onOpenEvent={handleOpenEvent}
-            onToggleBookmark={handleToggleBookmark}
-            onPieceInspect={(title) => {
-              triggerBurst(0xd4a853);
-              mascotRef.current = mascotReducer(mascotRef.current, {
-                type: 'OPEN_COMPETITION',
-                eventTitle: title,
-                nowMs: Date.now(),
-              });
-              syncMascotUi();
-            }}
-          />
-
-          {/* CHAPTER III: Potion Laboratory (Workshops) */}
-          <PotionLabSection
-            bookmarks={bookmarks}
-            selectedForReg={selectedForReg}
-            onOpenEvent={handleOpenEvent}
-            onToggleBookmark={handleToggleBookmark}
-            onBrew={(workshopTitle) => {
-              academyAudio.playBubble();
-              triggerBurst(0x4fa381);
-              mascotRef.current = mascotReducer(mascotRef.current, {
-                type: 'CAST_SPELL',
-                whisper: `Cauldron brewed! Check out ${workshopTitle}.`,
-                nowMs: Date.now(),
-              });
-              syncMascotUi();
-            }}
+          <Programme
+            initialVolume={initialVolume}
+            room={inCastle ? (panel ? destination : null) : 'all'}
+            open={(id) => handleOpenEvent(catalogue.find((e) => e.id === id)!)}
           />
 
           {/* CHAPTER IV: Oracle Chamber (Sorting Hat, Mirror & Secret Spells) */}
@@ -1106,39 +931,6 @@ export default function App() {
             onCastSpell={handleCastSpell}
             onSorted={handleSorted}
             onOpenEvent={handleOpenEvent}
-          />
-
-          {/* CHAPTER V: Owl Tower (Letters & Moving Portraits) */}
-          <OwlTowerSection
-            portrait={setPortrait}
-            onLetterOpen={(subject) => {
-              academyAudio.playParchmentFlip();
-              setOwlSignal((s) => s + 1);
-              mascotRef.current = mascotReducer(mascotRef.current, {
-                type: 'FOCUS_EVENT',
-                whisper: `Reading owl dispatch: ${subject}`,
-                nowMs: Date.now(),
-              });
-              syncMascotUi();
-            }}
-          />
-
-          {/* CHAPTER VI: Registration Parchment Chamber */}
-          <RegistrationScroll
-            selectedEventIds={selectedForReg}
-            onToggleEvent={handleToggleSelectForReg}
-            savedPasses={savedPasses}
-            onRegisterSuccess={handleRegisterSuccess}
-            onValidationError={(msg) => {
-              mascotRef.current = mascotReducer(mascotRef.current, {
-                type: 'VALIDATION_ERROR',
-                whisper: msg,
-                nowMs: Date.now(),
-              });
-              syncMascotUi();
-              showNotice('Invitation Incomplete', msg, 'error');
-            }}
-            onDeletePass={handleDeletePass}
           />
         </main>
 
@@ -1195,30 +987,20 @@ export default function App() {
           )}
 
         {/* Modals & Notifications */}
-        <GrimoireModal
-          phone={phone}
-          event={openEvent}
-          isSelectedForReg={
-            openEvent ? selectedForReg.includes(openEvent.id) : false
-          }
-          onClose={() => {
-            setOpenEvent(null);
-            window.dispatchEvent(new Event('restore-schedule'));
-          }}
-          onToggleSelect={handleToggleSelectForReg}
-          onGoToRegister={() => {
-            readSection('register');
-            setOpenEvent(null);
-          }}
-        />
+        {openEvent && (
+          <EventDetails
+            event={events.find((e) => e.id === openEvent.id)!}
+            saved={bookmarks.includes(openEvent.id)}
+            bookmark={() => handleToggleBookmark(openEvent.id)}
+            close={() => {
+              setOpenEvent(null);
+              window.dispatchEvent(new Event('restore-schedule'));
+            }}
+          />
+        )}
         <AcademyMapModal
           open={mapOpen}
-          activeSection={activeSection}
-          secrets={{ orbs: orbScore, creatures: creatureScore, mascotClicks }}
           onClose={() => setMapOpen(false)}
-          onNavigate={(id) =>
-            id === 'register' ? readSection(id) : navigateToSection(id)
-          }
         />
         <OwlNotification notice={notice} onDismiss={() => setNotice(null)} />
       </MotionConfig>

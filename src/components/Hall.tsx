@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import {
   ChevronDown,
   CalendarDays,
@@ -11,12 +11,8 @@ import {
   VolumeOff,
   Map as MapIcon,
 } from 'lucide-react';
-import {
-  SYMPOSIUM_EVENTS,
-  type SectionId,
-  type SymposiumEvent,
-} from '../data/symposiumData';
-import { Patrons } from './AcademyExtras';
+import { type SectionId, type SymposiumEvent } from '../data/symposiumData';
+import { catalogue, categories, programmeDays, dayTitle, slotTime } from '../data/programme';
 
 import { academyAudio } from '../utils/audio';
 import './hall.css';
@@ -37,31 +33,12 @@ type Travel = (id: SectionId) => void;
 const links = [
   ['great-hall', 'Home'],
   ['library', 'Events'],
-  ['lab', 'Workshops'],
-  ['schedule', 'Schedule'],
-  ['contact', 'Contact'],
-  ['owl-tower', 'Team & Announcements'],
+  ['pass', 'Pass'],
+  ['lab', 'Workshop'],
+  ['owl-tower', 'Team'],
   ['sponsors', 'Sponsors'],
-] as const;
-const extra = [
-  ['arena', 'Duelling Arena'],
-  ['oracle', 'Sorting Oracle'],
-
-  ['faq', 'FAQ'],
-  ['settings', 'Experience settings'],
-] as const;
-const phoneLinks = [
-  ['great-hall', 'Home'],
-  ['schedule', 'All events & schedule'],
-  ['library', 'Technical events'],
-  ['arena', 'Competitions'],
-  ['lab', 'Workshops'],
-  ['oracle', 'Event finder'],
-  ['owl-tower', 'Team & announcements'],
-  ['sponsors', 'Sponsors'],
-  ['contact', 'Contact'],
-  ['faq', 'FAQ'],
-  ['settings', 'Experience settings'],
+  ['contact', 'Contacts'],
+  ['developers', 'Developers'],
 ] as const;
 
 export function SkyNav({
@@ -102,7 +79,7 @@ export function SkyNav({
         if (lastEvent.current)
           dialog.current
             .querySelector<HTMLElement>(
-              '[data-event="' + lastEvent.current + '"]',
+              '[data-slot="' + lastEvent.current + '"]',
             )
             ?.focus({ preventScroll: true });
       });
@@ -130,21 +107,14 @@ export function SkyNav({
   }, []);
   useEffect(() => {
     function sync() {
-      if (location.hash === '#sponsors') visit('sponsors');
-      else if (panel === 'sponsors') dialog.current?.close();
+      if (location.hash === '#sponsors') go('sponsors');
     }
-    sync();
+    if (location.hash === '#sponsors') requestAnimationFrame(sync);
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, [panel]);
+  }, []);
   function visit(id: string) {
-    if (id === 'sponsors' && location.hash !== '#sponsors')
-      location.hash = 'sponsors';
-    if (
-      ['contact', 'sponsors', 'schedule', 'faq', 'settings', 'menu'].includes(
-        id,
-      )
-    ) {
+    if (['schedule', 'faq', 'settings', 'menu'].includes(id)) {
       schedulePosition.current = null;
       search('');
       filter('');
@@ -188,7 +158,11 @@ export function SkyNav({
           ))}
         </nav>
         <div className="actions">
-          <button className="goldline" onClick={() => go('register')}>
+          <button
+            className="goldline"
+            aria-current={current === 'register' ? 'location' : undefined}
+            onClick={() => go('register')}
+          >
             Register <ArrowRight size={16} />
           </button>
           <button
@@ -244,7 +218,7 @@ export function SkyNav({
             }
           </h2>
           {panel === 'menu' &&
-            (phone ? phoneLinks : [...links, ...extra]).map(([id, name]) => (
+            [...links, ['register', 'Register']].map(([id, name]) => (
               <button
                 className="row menu-link"
                 key={name}
@@ -254,34 +228,35 @@ export function SkyNav({
                 <ArrowRight size={16} />
               </button>
             ))}
-          {panel === 'sponsors' && <Patrons />}
-          {panel === 'contact' && (
-            <>
-              <p>Department of Computer Science &amp; Engineering</p>
-              <p>Coimbatore Institute of Technology</p>
-              <h3>Secretariat</h3>Email address awaiting CIT confirmation.
-            </>
+          {panel === 'menu' && (
+            <div className="utilities">
+              {['schedule', 'oracle', 'faq', 'settings'].map((id, i) => (
+                <button key={id} onClick={() => visit(id)}>
+                  {
+                    [
+                      'Search events',
+                      'Sorting Oracle',
+                      'FAQ',
+                      'Experience settings',
+                    ][i]
+                  }
+                </button>
+              ))}
+            </div>
           )}
           {panel === 'settings' && configure}
           {panel === 'faq' && (
             <>
               <h3>Where is CRYPTERA held?</h3>Coimbatore Institute of
               Technology. Room assignments are provisional.
-              <h3>Which events can I join?</h3>Browse the proposed programme or
-              use the Sorting Oracle to find events by interest. Eligibility,
-              fees and non-technical events await confirmation.
-              <h3>How do I sign up?</h3>Choose events on the registration
-              parchment. If intake is closed, you can still bookmark events on
-              this device.
+              <h3>Which events can I join?</h3>Check participation and team
+              sizes in each event’s rules.
+              <h3>How do I sign up?</h3>Check Register for availability.
+              Flagship events have separate registration.
             </>
           )}
           {panel === 'schedule' && (
             <>
-              <p>
-                {phone
-                  ? 'Provisional schedule · Times in IST'
-                  : 'Provisional programme · IST · Rooms subject to change'}
-              </p>
               {phone && (
                 <select
                   aria-label="Event category"
@@ -289,9 +264,9 @@ export function SkyNav({
                   onChange={(e) => filter(e.target.value)}
                 >
                   <option value="">All types</option>
-                  <option value="technical">Technical</option>
-                  <option value="competition">Competitions</option>
-                  <option value="workshop">Workshops</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
                 </select>
               )}
               <input
@@ -303,42 +278,49 @@ export function SkyNav({
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
-              {[...SYMPOSIUM_EVENTS]
-                .filter((e) => !phone || !category || category === e.category)
-                .sort((a, b) =>
-                  (a.date.slice(0, 6) + a.time).localeCompare(
-                    b.date.slice(0, 6) + b.time,
-                  ),
-                )
-                .filter((e) =>
-                  [e.title, e.subtitle, e.category, e.venue, e.date, ...e.tags]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(query.trim().toLowerCase()),
-                )
-                .map((e) => (
-                  <button
-                    key={e.id}
-                    data-event={e.id}
-                    className="row event-link"
-                    onClick={() => {
-                      lastEvent.current = phone ? e.id : null;
-                      schedulePosition.current = dialog.current?.scrollTop ?? 0;
-                      dialog.current?.close();
-                      open(e);
-                    }}
-                  >
-                    <span>
-                      {e.title}
-                      <small>
-                        {e.date} · {e.time}
-                        {phone ? <br /> : ' · '}
-                        {e.venue}
-                      </small>
-                    </span>
-                    <ArrowRight size={16} />
-                  </button>
-                ))}
+              {programmeDays.map(({day, entries}) => {
+                const term = query.trim().toLowerCase();
+                const list = entries.filter(({event: e, title, slot}) =>
+                  (!phone || !category || category === e.category) &&
+                  [title, e.subtitle, e.category, e.venue, e.platform, e.summary, dayTitle(day), slot && slotTime(slot)]
+                    .join(' ').toLowerCase().includes(term)
+                );
+                if (!list.length) return null;
+                const afternoon = list.findIndex(({slot}) => slot?.start.endsWith('PM') && !slot.start.startsWith('12:'));
+                return (
+                  <Fragment key={day}>
+                    <h3>{dayTitle(day)}</h3>
+                    {list.map(({event: e, title, slot, key}, index) => (
+                      <Fragment key={key}>
+                        {day > 0 && !term && !(phone && category) && index === afternoon && (
+                          <p className="row">Lunch Break · 1:00 PM – 2:00 PM · All venues</p>
+                        )}
+                        <button
+                          data-event={e.id}
+                          data-slot={key}
+                          className="row event-link"
+                          onClick={() => {
+                            lastEvent.current = key;
+                            schedulePosition.current = dialog.current?.scrollTop ?? 0;
+                            dialog.current?.close();
+                            open(catalogue.find(item => item.id === e.id)!);
+                          }}
+                        >
+                          <span>
+                            {title}
+                            <small>
+                              {e.category} · {slot ? slotTime(slot) : e.duration}
+                              {phone ? <br /> : ' · '}
+                              {e.venue}
+                            </small>
+                          </span>
+                          <ArrowRight size={16} />
+                        </button>
+                      </Fragment>
+                    ))}
+                  </Fragment>
+                );
+              })}
               <p className="empty">
                 No matching events.
                 {phone && (

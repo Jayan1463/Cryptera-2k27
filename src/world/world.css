@@ -774,3 +774,35 @@ body:has(.journey3d) .sky {
     display: none;
   }
 }
+
+/* Keep the view toggle on the opposite side from the Great Hall actions. */
+@media (min-aspect-ratio: 95/100) {
+  .journey3d:has(.edition) .roam {
+    left:auto;
+    right:7%;
+    top:auto;
+    bottom:max(13%, 74px);
+  }
+}
+
+.cover-labels .long-title strong { font-size: 27px; white-space: nowrap; }
+
+.journey3d .inscription .arena-events {
+  pointer-events: auto;
+  max-height: min(32vh, 310px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #d4af71 #120d17;
+}
+
+/* Keep the library controls below the projected covers on small screens. */
+@media (max-aspect-ratio: 95/100) and (max-width: 700px) {
+  .journey3d:has(.cover-labels:not([hidden])) .roam[aria-pressed='false'] {
+    top: auto;
+    left: auto;
+    right: 5%;
+    bottom: 15%;
+    padding: 8px;
+    min-height: 44px;
+  }
+}
