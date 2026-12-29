@@ -205,21 +205,15 @@ export function Invitation({
 
 export function Wand() {
   useEffect(() => {
-    if (!matchMedia('(pointer:fine)').matches) return;
-    let last = 0;
-    const move = (e: PointerEvent) => {
-      if (
-        e.timeStamp - last < 40 ||
-        e.pointerType !== 'mouse' ||
-        !Element.prototype.animate
-      )
-        return;
-      last = e.timeStamp;
+    if (!matchMedia('(any-pointer: fine)').matches || !Element.prototype.animate)
+      return;
+    let previous: PointerEvent | undefined;
+    const spark = (host: Element, x: number, y: number) => {
       const star = document.createElement('i');
       star.className = 'wand-spark';
-      star.style.left = e.clientX + 'px';
-      star.style.top = e.clientY + 'px';
-      (document.querySelector('dialog[open]') || document.body).append(star);
+      star.style.left = x + 'px';
+      star.style.top = y + 'px';
+      host.append(star);
       star.animate(
         [
           { opacity: 1 },
@@ -231,8 +225,22 @@ export function Wand() {
         520,
       ).onfinish = () => star.remove();
     };
-    window.addEventListener('pointermove', move);
-    return () => window.removeEventListener('pointermove', move);
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const from = previous && e.timeStamp - previous.timeStamp < 120 ? previous : e;
+      const dx = e.clientX - from.clientX;
+      const dy = e.clientY - from.clientY;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 8 && e.timeStamp - from.timeStamp < 32 && from !== e) return;
+      previous = e;
+      // Fill short gaps between samples without spawning a burst after a pause.
+      const count = Math.min(6, Math.max(1, Math.ceil(distance / 14)));
+      const host = (e.target instanceof Element && e.target.closest('dialog[open]')) || document.body;
+      for (let i = 0; i < count; i++)
+        spark(host, e.clientX - dx * i / count, e.clientY - dy * i / count);
+    };
+    window.addEventListener('pointermove', move, true);
+    return () => window.removeEventListener('pointermove', move, true);
   }, []);
   return null;
 }
