@@ -1,10 +1,11 @@
+import { catalogue } from '../data/programme';
 import {Rune,StarVault} from './StarVault'
 import {preference,remember} from './Hall'
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Wand2 } from 'lucide-react';
 import {
-  SYMPOSIUM_EVENTS,
+
   type SymposiumEvent,
 } from '../data/symposiumData';
 import {
@@ -39,10 +40,10 @@ export function OracleChamber({
   const [spellInput, setSpellInput] = useState('');
   const [spellFeedback, setSpellFeedback] = useState<string | null>(null);
 
-  const bookmarkedEvents = SYMPOSIUM_EVENTS.filter((e) => bookmarks.includes(e.id));
+  const bookmarkedEvents = catalogue.filter((e) => bookmarks.includes(e.id));
 
   const handleSort = () => {
-    const result = assignHouse(answers);
+    const result = assignHouse(answers, catalogue);
     setSortingResult(result);
     onSorted(result);
   };
@@ -212,7 +213,9 @@ export function OracleChamber({
                         onClick={() => onOpenEvent(ev)}
                         className="flex w-full items-center justify-between border-b border-[#D4A853]/15 py-2 text-left text-sm text-[#F0E5D1] hover:text-[#F5CC77] transition-colors cursor-pointer"
                       >
-                        <span>{ev.title}</span>
+                        <span>{ev.title}<small className="block text-[#C7B38E]">
+                          {ev.date === 'TBA' ? 'Schedule to Be Announced' : [ev.date, ev.time, ev.venue].join(' · ')}
+                        </small></span>
                         <span className="font-mono text-xs text-[#C7B38E]">{ev.prizePool}</span>
                       </button>
                     ))}
@@ -233,8 +236,9 @@ export function OracleChamber({
                             onClick={() => onOpenEvent(ev)}
                             className="flex w-full items-center justify-between py-1.5 text-left text-sm text-[#F0E5D1] hover:text-[#F5CC77] cursor-pointer"
                           >
-                            <span>{ev.title}</span>
-                            <span className="font-mono text-xs text-[#C7B38E]">{ev.date}</span>
+                            <span>{ev.title}<small className="block text-[#C7B38E]">
+                          {ev.date === 'TBA' ? 'Schedule to Be Announced' : [ev.date, ev.time, ev.venue].join(' · ')}
+                        </small></span>
                           </button>
                         ))}
                       </div>

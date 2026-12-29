@@ -324,12 +324,7 @@ footer[hidden] {
 #main-content[data-room] > * {
   display: none;
 }
-#main-content[data-room='library'] > #library,
-#main-content[data-room='arena'] > #arena,
-#main-content[data-room='lab'] > #lab,
-#main-content[data-room='owl-tower'] > #owl-tower,
-#main-content[data-room='oracle'] > #oracle,
-#main-content[data-room='register'] > #register {
+#main-content[data-room='oracle'] > #oracle {
   display: block;
   min-height: 100%;
   background: transparent;
@@ -556,16 +551,13 @@ dialog.portrait:not([open]) {
   color: #ffd891;
   z-index: 2;
 }
-.portrait .seal {
-  display: grid;
-  place-items: center;
+.portrait .channels {
   margin: 12px auto;
-  border: 4px double #ebbd71;
-  border-radius: 50%;
-  width: 86px;
-  height: 86px;
-  color: #f7d790;
-  font: 28px var(--font-display);
+  color: #ffda94;
+  gap: 20px;
+}
+.portrait .member-portrait {
+  width: min(60%, 200px, 30dvh);
 }
 .portrait blockquote {
   margin: 28px auto;

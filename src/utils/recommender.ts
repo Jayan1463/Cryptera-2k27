@@ -53,7 +53,7 @@ const SPELL_BOOK: Record<SecretSpellId, SpellEffect> = {
     id: 'alohomora',
     incantation: 'Alohomora',
     effectTitle: 'Secret Vault Unlocked',
-    message: 'Hidden pass code revealed: early check-in opens at 08:15 at the North Gate.',
+    message: 'The enchanted vault opens.',
   },
   wingardium: {
     id: 'wingardium',
@@ -81,7 +81,7 @@ const SPELL_BOOK: Record<SecretSpellId, SpellEffect> = {
   },
 };
 
-export function assignHouse(answers: SortingAnswers): SortingResult {
+export function assignHouse(answers: SortingAnswers, choices = SYMPOSIUM_EVENTS): SortingResult {
   const scores: Record<HouseId, number> = {
     gryffindor: 0,
     ravenclaw: 0,
@@ -112,7 +112,7 @@ export function assignHouse(answers: SortingAnswers): SortingResult {
   const houseId = ranked[0];
   const house = HOUSES[houseId];
 
-  const recommendations = SYMPOSIUM_EVENTS
+  const recommendations = choices
     .map((event) => {
       let fit = event.house === houseId ? 3 : 0;
       if (answers.interest === 'security' && event.tags.includes('security')) fit += 2;

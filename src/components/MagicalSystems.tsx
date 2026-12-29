@@ -8,6 +8,7 @@ import {
 } from '../data/symposiumData';
 
 const STEP_LABELS: Record<SectionId, string> = {
+  pass:'Passes', sponsors:'Sponsors', contact:'Contacts', developers:'Developers',
   'great-hall': 'Great Hall',
   library: 'Library',
   arena: 'Arena',
@@ -75,7 +76,7 @@ interface ScheduleSlot {
 }
 
 function schedule(day: number): ScheduleSlot[] {
-  return SYMPOSIUM_EVENTS.filter((e) => e.date.startsWith('Feb ' + (18 + day)))
+  return SYMPOSIUM_EVENTS.filter((e) => e.date.startsWith('Jan ' + (28 + day)))
     .map((e) => {
       const time = e.time.slice(0, 5),
         [h, m] = time.split(':').map(Number);

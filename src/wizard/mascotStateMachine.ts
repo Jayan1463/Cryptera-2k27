@@ -74,28 +74,30 @@ export const MOUNT_DURATION_MS = 280;
 export const REACTION_COOLDOWN_MS = 1100;
 
 export const SECTION_WHISPERS: Record<SectionId, string> = {
+  pass:'Passes', sponsors:'Sponsors', contact:'Contacts', developers:'Developers',
   'great-hall':
     'Welcome to CRYPTERA 2027! Scroll down or open the Academy Map to explore.',
   library:
     'The Grand Library holds our technical grimoires. Hover and turn any book to read its rules.',
   arena:
     'The Duelling Arena! Click a glowing chess piece to inspect championship rounds.',
-  lab: 'Brew two ingredients in the Potion Lab to uncover matching hands-on workshops.',
+  lab: 'Workshop details will be announced here.',
   oracle:
     'Try the Sorting Hat, or whisper a spell like "Lumos" into the Enchanted Mirror.',
   'owl-tower':
-    'Flying letters carry fresh symposium notices. Click any envelope to break its wax seal.',
+    'Meet the organising team and check the notice board.',
   register:
-    'Check the registration status here before filling in your details.',
+    'Check the registration status here.',
 };
 
 const RETURN_WHISPERS: Record<SectionId, string> = {
+  pass:'Passes', sponsors:'Sponsors', contact:'Contacts', developers:'Developers',
   'great-hall':
     'Back in the Great Hall! Ready for another lap through the academy?',
   library:
     'Returning to the Grand Library! Did you catch the cipher challenge yet?',
   arena: 'Back to the Duelling Arena—I knew those prizes would pull you back.',
-  lab: 'Returning to the Potion Lab! Try mixing Emerald Moss for the Rust workshop.',
+  lab: 'Workshop details will be announced here.',
   oracle:
     'Back before the Enchanted Mirror. Try casting "Alohomora" or "Expecto"!',
   'owl-tower':

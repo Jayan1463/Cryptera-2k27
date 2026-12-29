@@ -1,9 +1,10 @@
 import { fittings } from './fittings';
 import * as T from 'three';
 import { paint, standard, structure, glass, halo, rise, pitch } from './stone';
-import { FACULTY_PORTRAITS, SYMPOSIUM_EVENTS } from '../data/symposiumData';
+import { FACULTY_PORTRAITS } from '../data/symposiumData';
 
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { catalogue, group, volumes, eventDates } from '../data/programme';
 export const names = [
   'Great Hall',
   'Enchanted Library',
@@ -19,7 +20,7 @@ export const labels = [
   'Enter the arena',
   'Explore workshops',
   'Consult the oracle',
-  'Read the dispatches',
+  'View office bearers',
   'Registration',
 ];
 export const colors = [
@@ -40,11 +41,18 @@ export const accents = [
   '#ffcf8a',
   '#96baff',
 ];
-export const items = (i: number) =>
-  SYMPOSIUM_EVENTS.filter(
-    (e) =>
-      e.category === (['', 'technical', 'competition', 'workshop'][i] || ''),
-  );
+const libraryBooks = volumes.map((volume, index) => ({
+  volume,
+  id: 'volume-' + volume,
+  code: ['I', 'II', 'III', 'IV'][index],
+  title: volume + ' Events',
+  description: group(volume).map(event => event.name).join(' · '),
+  date: eventDates,
+  mascotTip: 'Open this book to explore ' + group(volume).length + ' events.',
+}));
+const flagship = group('Flagship').map(event => catalogue.find(item => item.id === event.id)!);
+export const items = (i: number) => i === 1 ? libraryBooks : i === 2 ? flagship : [];
+export type RoomItem = ReturnType<typeof items>[number];
 export const models = [
   'door',
   'candle',
@@ -300,7 +308,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
     function icon(j: number, x: number, y: number, z: number) {
       const obj = place(props, new T.Group(), x, y, z);
       obj.userData = { action: 'item', j };
-      icons.push(obj);
+      icons[j] = obj;
       return obj;
     }
     const tables = (x: number, z: number, k: number) => {
@@ -309,11 +317,11 @@ export function castle(textures: T.Texture[], assets: Assets) {
     };
     fittings(i, props, assets, brass, binding, vellum);
     if (i === 1) {
-      for (let j = 0; j < 3; j++) {
-        const book = icon(j, (j - 1) * 1.34, 1.6, 0.2);
+      for (let j = 0; j < libraryBooks.length; j++) {
+        const book = icon(j, (j - 1.5) * 1.16, 1.6, 0.2);
         const cover = place(
           book,
-          model(assets.books.scene.children[j]),
+          model(assets.books.scene.children[j % 3]),
           0,
           0,
           0,
@@ -370,16 +378,16 @@ export function castle(textures: T.Texture[], assets: Assets) {
             new T.MeshStandardMaterial({
               map: paint(384, 600, (c) => {
                 c.drawImage(binding.image as HTMLImageElement, 0, 0, 384, 600);
-                c.fillStyle = ['#142f65', '#0d4a31', '#752116'][j];
+                c.fillStyle = ['#752116', '#0d4a31', '#142f65', '#572081'][j];
                 c.globalCompositeOperation = 'color';
-                c.globalAlpha = 0.55;
+                c.globalAlpha = 0.92;
                 c.fillRect(0, 0, 384, 600);
                 c.globalCompositeOperation = 'source-over';
                 c.globalAlpha = 1;
                 c.fillStyle = '#ffdf94';
                 c.textAlign = 'center';
                 c.font = '92px serif';
-                c.fillText(['✧', '☽', '✵'][j], 192, 162);
+                c.fillText(['✧', '☽', '✵', '♛'][j], 192, 162);
               }),
               side: T.DoubleSide,
             }),
@@ -394,7 +402,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
     }
     if (i === 2) {
       tables(0, -0.45, 2.3);
-      const chess = icon(0, 0, 1.32, -0.45);
+      const chess = icon(flagship.findIndex(event => event.id === 'chess'), 0, 1.32, -0.45);
       place(chess, model(assets.chess.scene), 0, 0, 0, 4.3);
     }
     if (i === 3) {

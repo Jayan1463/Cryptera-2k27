@@ -168,7 +168,7 @@ export function OwlTowerSection({
           <div>
             <p className="text-xs text-[#D4A853]">Dates &amp; Check-In</p>
             <p className="mt-1">
-              Provisional · February 19–20, 2027 · Gates open 08:15 IST
+              January 29–30, 2027 · Gates open 08:15 IST
             </p>
           </div>
         </div>
