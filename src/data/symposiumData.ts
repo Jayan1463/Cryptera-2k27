@@ -407,11 +407,11 @@ export { headsInGallery as FACULTY_PORTRAITS } from './programme';
 export const ACADEMY_DESTINATIONS: AcademyDestination[] = [
   { id: 'great-hall', label: 'Great Hall', chamber: 'Opening & Keynote', xPercent: 50, yPercent: 20, summary: 'Main symposium welcome, dates, and highlights.' },
   { id: 'library', label: 'Library', chamber: 'Events', xPercent: 22, yPercent: 42, summary: 'Technical, non-technical and online events.' },
-  { id: 'arena', label: 'Duelling Arena', chamber: 'Competitions', xPercent: 78, yPercent: 44, summary: 'Carrom Clash, IPL Auction and Chess.' },
-  { id: 'lab', label: 'Potion Lab', chamber: 'Workshops', xPercent: 28, yPercent: 74, summary: 'Workshop details to be announced.' },
+  { id: 'arena', label: 'Flagship Events', chamber: 'Events', xPercent: 78, yPercent: 44, summary: 'Carrom Clash, IPL Auction and Chess.' },
+  { id: 'lab', label: 'Workshop', chamber: 'Workshop', xPercent: 28, yPercent: 74, summary: 'Workshop details to be announced.' },
   { id: 'oracle', label: 'Oracle Chamber', chamber: 'Sorting & Mirror', xPercent: 52, yPercent: 58, summary: 'Personalized recommendations & secret spells.' },
-  { id: 'owl-tower', label: 'Owl Tower', chamber: 'Notices & Register', xPercent: 76, yPercent: 76, summary: 'Organising heads, coordinators and announcements.' },
+  { id: 'owl-tower', label: 'Team', chamber: 'Office Bearers', xPercent: 76, yPercent: 76, summary: 'Organising heads, coordinators and announcements.' },
 ];
 
-export const SECTION_ORDER = ['great-hall', 'library', 'pass', 'arena', 'lab', 'oracle', 'owl-tower', 'register', 'sponsors', 'contact', 'developers'] as const;
-export type SectionId = (typeof SECTION_ORDER)[number];
+export { SECTION_ORDER } from './tour';
+export type SectionId = import('./tour').TourId | 'arena' | 'oracle';

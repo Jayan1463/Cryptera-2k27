@@ -80,7 +80,7 @@ export const SECTION_WHISPERS: Record<SectionId, string> = {
   library:
     'The Grand Library holds our technical grimoires. Hover and turn any book to read its rules.',
   arena:
-    'The Duelling Arena! Click a glowing chess piece to inspect championship rounds.',
+    'Open Flagship Events in the library to explore the competitions.',
   lab: 'Workshop details will be announced here.',
   oracle:
     'Try the Sorting Hat, or whisper a spell like "Lumos" into the Enchanted Mirror.',
@@ -96,12 +96,12 @@ const RETURN_WHISPERS: Record<SectionId, string> = {
     'Back in the Great Hall! Ready for another lap through the academy?',
   library:
     'Returning to the Grand Library! Did you catch the cipher challenge yet?',
-  arena: 'Back to the Duelling Arena—I knew those prizes would pull you back.',
+  arena: 'Welcome back to Flagship Events.',
   lab: 'Workshop details will be announced here.',
   oracle:
     'Back before the Enchanted Mirror. Try casting "Alohomora" or "Expecto"!',
   'owl-tower':
-    'Back in the Owl Tower. Keep an eye out for the peeking moon-cat!',
+    'Welcome back to the organising team gallery.',
   register:
     'Welcome back to your invitation scroll! Ready to stamp that crimson seal?',
 };

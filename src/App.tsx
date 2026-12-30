@@ -45,11 +45,9 @@ import type {
 } from './utils/recommender';
 import { academyAudio } from './utils/audio';
 
-// Additional programme pages share existing physical rooms.
-function castleRoom(id: SectionId): SectionId {
-  if (id === 'developers' || id === 'contact' || id === 'sponsors')
-    return 'owl-tower';
-  return id;
+// Legacy competition links and the optional event finder belong to Events.
+function castleRoom(id: SectionId) {
+  return id === 'arena' || id === 'oracle' ? 'library' : id;
 }
 const STORAGE_KEY_CREATURES = 'cryptera_2027_creatures_v1';
 
@@ -146,6 +144,7 @@ export default function App() {
   });
   const [activeSpell, setActiveSpell] = useState<SecretSpellId | null>(null);
   const [webglReady, setWebglReady] = useState(true);
+  const inCastle = webglReady && !reading;
 
   const [burstSignal, setBurstSignal] = useState({ count: 0, color: 0xffd06e });
   const [owlSignal, setOwlSignal] = useState(0);
@@ -212,13 +211,9 @@ export default function App() {
 
   // Mascot animation state machine ticker (runs at ~8Hz for smooth dwell & transitions without 60Hz React churn)
   useEffect(() => {
+    if (inCastle || guide === 'Off') return;
     const interval = window.setInterval(() => {
-      if (
-        document.hidden ||
-        guide === 'Off' ||
-        document.querySelector('.journey3d')
-      )
-        return;
+      if (document.hidden) return;
       mascotRef.current = mascotReducer(mascotRef.current, {
         type: 'TICK',
         dtMs: 120,
@@ -228,7 +223,7 @@ export default function App() {
       syncMascotUi();
     }, 120);
     return () => window.clearInterval(interval);
-  }, [syncMascotUi, guide]);
+  }, [syncMascotUi, guide, inCastle]);
 
   // Wake sleeping wizard & reset inactivity on pointer/keyboard interaction
   useEffect(() => {
@@ -260,12 +255,12 @@ export default function App() {
 
   // Track visible section while scrolling so wizard flies intelligently or struggles on rapid scroll
   useEffect(() => {
+    if (inCastle) return;
     let lastScrollY = window.scrollY;
     let lastScrollAt = Date.now();
     let lastRapidAt = 0;
 
     const handleScroll = () => {
-      if (document.querySelector('.journey3d')) return;
       const now = Date.now();
       const currentY = window.scrollY;
       const dt = Math.max(now - lastScrollAt, 16);
@@ -328,7 +323,7 @@ export default function App() {
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [gatesOpen, syncMascotUi]);
+  }, [gatesOpen, syncMascotUi, inCastle]);
 
   const scrollSection = useCallback(
     (section: SectionId) => {
@@ -357,7 +352,6 @@ export default function App() {
     [reducedMotion, syncMascotUi],
   );
 
-  const inCastle = webglReady && !reading;
   useEffect(() => {
     academyAudio.setReading(detail || !!openEvent || mapOpen || reading);
   }, [detail, openEvent, mapOpen, reading]);
@@ -397,7 +391,9 @@ export default function App() {
     return () => document.removeEventListener('keydown', close);
   }, [panel, destination]);
   const [initialVolume, setInitialVolume] = useState<Volume | null>(null);
-  function readSection(id: SectionId, volume: Volume | null = null) {
+  const [developer, setDeveloper] = useState<number | null>(null);
+  function readSection(id: SectionId, volume: Volume | null = null, profile: number | null = null) {
+    setDeveloper(profile);
     setInstantHome(false);
     setInitialVolume(volume);
     if (!inCastle) {
@@ -763,21 +759,18 @@ export default function App() {
               index={SECTION_ORDER.indexOf(castleRoom(destination))}
               instantHome={instantHome}
               go={navigateToSection}
-              read={(passIndex) => {
+              read={(itemIndex) => {
                 if (destination === 'great-hall') navigateToSection('library');
-                else if (destination === 'arena') readSection('library', 'Flagship');
                 else {
-                  readSection(destination);
-                  if (destination === 'pass' && passIndex != null)
-                    requestAnimationFrame(() => document.querySelectorAll('#pass .ticket')[passIndex]
+                  readSection(destination, null, destination === 'developers' ? itemIndex : null);
+                  if (destination === 'pass' && itemIndex != null)
+                    requestAnimationFrame(() => document.querySelectorAll('#pass .ticket')[itemIndex]
                       ?.scrollIntoView({ block: 'start', behavior: 'instant' }));
                 }
               }}
               open={(item) => {
-                if ('volume' in item) {
-                  academyAudio.playParchmentFlip();
-                  readSection('library', item.volume);
-                } else handleOpenEvent(item);
+                academyAudio.playParchmentFlip();
+                readSection('library', item.volume);
               }}
               quality={tier}
               adapt={quality === 'Auto' ? setTier : undefined}
@@ -930,12 +923,13 @@ export default function App() {
           )}
           {!inCastle && <Countdown />}
           <Programme
+            developer={panel ? developer : null}
             initialVolume={initialVolume}
             room={inCastle ? (panel ? destination : null) : 'all'}
             open={(id) => handleOpenEvent(catalogue.find((e) => e.id === id)!)}
           />
 
-          {/* CHAPTER IV: Oracle Chamber (Sorting Hat, Mirror & Secret Spells) */}
+          {/* Optional event finder, accessed from the menu. */}
           <OracleChamber
             bookmarks={bookmarks}
             onCastSpell={handleCastSpell}

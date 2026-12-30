@@ -71,7 +71,7 @@ const SPELL_BOOK: Record<SecretSpellId, SpellEffect> = {
     id: 'incendio',
     incantation: 'Incendio',
     effectTitle: 'Brazier Flame',
-    message: 'Ember glow warms the stone hall like the Duelling Arena braziers.',
+    message: 'Ember glow warms the stone hall.',
   },
   revelio: {
     id: 'revelio',

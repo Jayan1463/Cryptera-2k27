@@ -2,23 +2,33 @@ import { useState } from 'react';
 import { Linkedin, Phone, Sparkles, UserRound } from 'lucide-react';
 import { pending, type Profile } from '../data/programme';
 
-export function MemberPortrait({ p }: { p: Profile }) {
+export function MemberPortrait({
+  p,
+  initials,
+}: {
+  p: Profile;
+  initials?: string;
+}) {
   const [failed, setFailed] = useState('');
   return (
     <div className="member-portrait" aria-hidden="true">
+      {initials && <span className="monogram">{initials}</span>}
       {p.image && failed !== p.image ? (
         <img
           src={p.image}
           alt=""
           loading="lazy"
           decoding="async"
+          onLoad={initials ? e => { e.currentTarget.dataset.ready = 'true'; } : undefined}
           onError={() => setFailed(p.image)}
         />
       ) : (
-        <>
-          <UserRound />
-          <Sparkles />
-        </>
+        !initials && (
+          <>
+            <UserRound />
+            <Sparkles />
+          </>
+        )
       )}
     </div>
   );

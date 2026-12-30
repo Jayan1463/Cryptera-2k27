@@ -1,3 +1,4 @@
+import { tour } from '../data/tour';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import {
   ChevronDown,
@@ -30,16 +31,7 @@ export function remember(key: string, value: string) {
   } catch {}
 }
 type Travel = (id: SectionId) => void;
-const links = [
-  ['great-hall', 'Home'],
-  ['library', 'Events'],
-  ['pass', 'Pass'],
-  ['lab', 'Workshop'],
-  ['owl-tower', 'Team'],
-  ['sponsors', 'Sponsors'],
-  ['contact', 'Contacts'],
-  ['developers', 'Developers'],
-] as const;
+const links = tour.filter(room => room.id !== 'register');
 
 export function SkyNav({
   phone,
@@ -147,7 +139,7 @@ export function SkyNav({
           </button>
         )}
         <nav aria-label="Primary">
-          {links.map(([id, name]) => (
+          {links.map(({ id, nav: name }) => (
             <button
               aria-current={(panel || current) === id ? 'location' : undefined}
               key={id}
@@ -218,9 +210,10 @@ export function SkyNav({
             }
           </h2>
           {panel === 'menu' &&
-            [...links, ['register', 'Register']].map(([id, name]) => (
+            tour.map(({ id, nav: name }) => (
               <button
                 className="row menu-link"
+                aria-current={current === id ? 'location' : undefined}
                 key={name}
                 onClick={() => visit(id)}
               >

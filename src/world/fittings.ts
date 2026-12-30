@@ -4,7 +4,7 @@ import { paint } from './stone';
 import type { Assets } from './rooms';
 
 // Individual leather bindings use a single instanced draw across all stacks.
-function stacks(parent: T.Group, assets: Assets, binding: T.Texture) {
+function stacks(parent: T.Group, assets: Assets, binding: T.Texture, phone: boolean) {
   const map = paint(64, 256, (c) => {
     c.fillStyle = '#fff4da';
     c.fillRect(0, 0, 64, 256);
@@ -20,7 +20,7 @@ function stacks(parent: T.Group, assets: Assets, binding: T.Texture) {
     c.font = '40px serif';
     c.fillText('✧', 10, 204);
   });
-  const geo = new T.BoxGeometry(0.075, 0.289, 0.258, 4, 1, 1);
+  const geo = new T.BoxGeometry(0.075, 0.289, 0.258, phone ? 2 : 4, 1, 1);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++)
     if (pos.getZ(i) > 0)
@@ -58,7 +58,7 @@ function stacks(parent: T.Group, assets: Assets, binding: T.Texture) {
             );
             book.scale.y = h;
             book.updateMatrix();
-            spines.setMatrixAt(n, rack.matrix.clone().multiply(book.matrix));
+            spines.setMatrixAt(n, book.matrix.premultiply(rack.matrix));
             spines.setColorAt(
               n,
               new T.Color(
@@ -86,43 +86,9 @@ export function fittings(
   gold: T.Material,
   binding: T.Texture,
   vellum: T.Texture,
+  phone: boolean,
 ) {
-  if (i === 1) stacks(parent, assets, binding);
-  if (SECTION_ORDER[i] === 'arena') {
-    const squares = new T.InstancedMesh(
-      new T.BoxGeometry(1.06, 0.025, 1.06),
-      new T.MeshStandardMaterial({ roughness: 0.24 }),
-      64,
-    );
-    for (let j = 0; j < 64; j++) {
-      const x = j % 8,
-        z = Math.floor(j / 8);
-      squares.setMatrixAt(
-        j,
-        new T.Matrix4().makeTranslation(
-          (x - 3.5) * 1.06,
-          0.007,
-          (z - 3.5) * 1.06 - 1,
-        ),
-      );
-      squares.setColorAt(j, new T.Color((x + z) % 2 ? '#9a8682' : '#191523'));
-    }
-    squares.receiveShadow = true;
-    parent.add(squares);
-    for (const side of [-1, 1])
-      for (let n = 0; n < 4; n++) {
-        const piece = assets.chess.scene.children[[4, 2, 5, 3][n]].clone();
-        const bounds = new T.Box3().setFromObject(piece);
-        const holder = new T.Group();
-        holder.position.set(3.4 * side, 0, -5 + n * 2.5);
-        piece.position.y -= bounds.min.y;
-        piece.position.x = piece.position.z = 0;
-        holder.add(piece);
-        holder.scale.setScalar(25);
-        holder.userData.action = 'shelf';
-        parent.add(holder);
-      }
-  }
+  if (i === 1) stacks(parent, assets, binding, phone);
   if (SECTION_ORDER[i] === 'lab') {
     for (const s of [-1, 1]) {
       for (let j = 0; j < 5; j++) {
@@ -170,17 +136,6 @@ export function fittings(
       tank.position.set(3.08 * s, 0, -3.8);
       parent.add(tank);
       tank.userData.action = 'shelf';
-    }
-  }
-  if (SECTION_ORDER[i] === 'oracle') {
-    for (let k = 0; k < 11; k++) {
-      const hoop = new T.Mesh(
-        new T.TorusGeometry(2.1 + k * 0.33, 0.036, 7, 112),
-        gold,
-      );
-      hoop.rotation.set(0.35 + k * 0.095, 0.24 * k, 0);
-      hoop.position.set(1, 2.3, -5.6);
-      parent.add(hoop);
     }
   }
   if (SECTION_ORDER[i] === 'register') {
