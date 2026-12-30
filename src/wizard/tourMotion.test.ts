@@ -36,11 +36,11 @@ for (const hz of [30, 60, 120])
     'Room anchors, stair clearance and one-shot gestures at ' + hz + ' Hz',
     () => {
       const { m, go, frame } = tour(hz);
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 7; i++) {
         go(i);
         assert.equal(m.state, 'IDLE');
       }
-      for (let i = 5; i >= 0; i--) {
+      for (let i = 6; i >= 0; i--) {
         go(i);
         assert.equal(m.pose, i ? 'beckon' : 'wave');
         for (let j = 0; j < hz * 4; j++) frame();

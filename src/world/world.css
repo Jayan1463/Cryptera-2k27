@@ -4,7 +4,7 @@
   isolation: isolate;
   background:
     linear-gradient(#040919bf, #08132c66 52%, #030715f5),
-    #100b08 url(/academy.jpg) center/cover;
+    #100b08 var(--hall-art) center/cover;
   color: #fff1d4;
   overflow: hidden;
 }
@@ -805,4 +805,168 @@ body:has(.journey3d) .sky {
     padding: 8px;
     min-height: 44px;
   }
+}
+
+.pass-options {
+  display: grid;
+  gap: clamp(6px, 1.3vh, 14px);
+  margin-top: 2vh;
+  width: min(100%, 420px);
+}
+.pass-options button {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(10px, 1.8vh, 20px) 18px;
+  color: #ffedcb;
+  background: linear-gradient(110deg, #691d32ed, #180d1af5);
+  border: 1px solid #e1b767;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 3px #170f18, inset 0 0 0 4px #e7b55880;
+  font: bold clamp(17px, 1.5vw, 24px) Almendra, serif;
+  text-align: left;
+}
+.pass-options button:nth-child(2) { background: linear-gradient(110deg, #095451eb, #061a20fa); }
+.pass-options button:last-child { background: linear-gradient(110deg, #674011eb, #241407fa); }
+.pass-options button:is(:hover,:focus-visible) { border-color: #fff2bd; filter: brightness(1.22); }
+.pass-options strong { color: #ffda91; }
+@media (orientation: portrait) {
+  .journey3d .inscription:has(.pass-options) { bottom: max(74px, 11%); }
+  .pass-options button { min-height: 44px; }
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d:has(.inscription .pass-options) .roam[aria-pressed='false'] {
+    top: auto;
+    left: auto;
+    right: 5%;
+    bottom: max(74px, 11%);
+    min-height: 44px;
+    padding: 8px;
+  }
+}
+
+.journey3d .wizard-welcome {
+  display: block;
+  max-width: 44ch;
+  margin: auto;
+  color: #fff5de;
+  font: 500 clamp(16px, 1.2vw, 20px)/1.4 var(--font-body);
+  text-wrap: balance;
+  text-shadow: 0 2px 5px black;
+}
+.wizard-welcome span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffd78c;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.wizard-welcome:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.journey3d .wizard-story p {
+  font: 400 17px/1.5 var(--font-body);
+  color: #fff1d6;
+}
+@media (max-aspect-ratio: 95/100) {
+  .journey3d .inscription:has(.wizard-welcome) .rubric { display: none; }
+  .journey3d .inscription:has(.wizard-welcome) h1:not(.room-title) {
+    width: min(32vw, 14svh);
+    margin-block: 0 6px;
+  }
+  .journey3d .wizard-welcome { font-size: 15px; }
+  .journey3d .inscription:has(.wizard-welcome) .commands { margin-top: 12px; }
+  .journey3d:has(.wizard-welcome) .astrolabe {
+    left: 4%;
+    right: auto;
+    margin: 0;
+    padding: 4px 8px;
+  }
+  .journey3d:has(.wizard-welcome) .astrolabe .dial { display: none; }
+  .journey3d:has(.wizard-welcome) .roam[aria-pressed='false'] {
+    top: max(68px, 9%);
+    right: 4%;
+    left: auto;
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .journey3d:has(.wizard-welcome) .roam svg { display: none; }
+  .journey3d:has(.wizard-welcome) .roam { padding-inline: 8px; }
+  .journey3d .inscription:has(.wizard-welcome) h1:not(.room-title) { width: 11svh; }
+}
+@media (max-width: 540px), (max-height: 540px) {
+  .journey3d .wizard-menu:has(.wizard-story) {
+    width: 94vw;
+    max-width: 540px;
+    max-height: 92svh;
+  }
+  .wizard-menu:has(.wizard-story) > div { padding: 16px; }
+  .wizard-menu:has(.wizard-story) h2 { font-size: 20px; line-height: 38px; margin-bottom: 8px; }
+  .journey3d .wizard-story p { font-size: 16px; line-height: 1.4; margin-bottom: 10px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey3d .inscription:has(.wizard-welcome) { width: max(41vw, 320px); left: 3%; }
+  .journey3d .inscription:has(.wizard-welcome) .commands { gap: 6px; margin-top: 8px; }
+  .journey3d .inscription:has(.wizard-welcome) .commands button {
+    padding: 8px 12px;
+    font-size: 16px;
+    min-height: 44px;
+    border-image-width: 21px;
+  }
+  .journey3d .wizard-welcome { margin: 0 auto; font-size: 15px; }
+}
+
+.journey3d .deck button[hidden] { display: none; }
+
+/* Keep the two action targets on one baseline, clear of the 3D exhibits. */
+@media (max-aspect-ratio: 95/100) {
+  [data-phone] .journey3d {
+    --deck-offset: max(8px, env(safe-area-inset-bottom));
+    --action-offset: calc(var(--deck-offset) + 58px);
+  }
+  [data-phone] .journey3d .deck { bottom: var(--deck-offset); }
+  [data-phone] .journey3d .inscription:not([hidden]) {
+    bottom: var(--action-offset);
+    max-height: calc(100dvh - var(--action-offset) - 72px);
+  }
+  [data-phone] .journey3d:has(.room-title) button.roam[aria-pressed='false'] {
+    top: auto;
+    left: auto;
+    right: 5%;
+    bottom: var(--action-offset);
+    min-height: 46px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  [data-phone] .journey3d .inscription .commands {
+    margin-top: 10px;
+  }
+  [data-phone] .journey3d .inscription .arena-events {
+    max-height: 176px;
+    touch-action: pan-y;
+    scroll-snap-type: y proximity;
+    background: linear-gradient(90deg, #0608129c, transparent);
+  }
+  [data-phone] .journey3d .arena-events button { scroll-snap-align: start; }
+  [data-phone] .journey3d .inscription:has(.arena-events)::before {
+    background: linear-gradient(transparent, #080912dc 13%, #080912c9 86%, transparent);
+  }
+}
+@media (max-width: 370px) and (orientation: portrait) {
+  [data-phone] .journey3d:has(.room-title) .roam svg { display: none; }
+  [data-phone] .journey3d .inscription .commands button { padding-inline: 10px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  [data-phone] .journey3d .inscription .tomes button { min-height: 40px; padding-block: 4px; }
+  [data-phone] .journey3d .inscription .arena-events { max-height: 120px; }
+  [data-phone] .journey3d .pass-options { margin-top: 6px; gap: 4px; }
+  [data-phone] .journey3d .pass-options button { padding-block: 6px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  [data-phone] .journey3d .inscription { overscroll-behavior: contain; }
+  [data-phone] .journey3d .inscription .arena-events { max-height: none; }
 }

@@ -31,7 +31,7 @@ dialog.summons {
 .candlehall {
   background:
     linear-gradient(#040919bf, #08132c66 52%, #030715f5),
-    url(/academy.jpg) center/cover;
+    var(--hall-art) center/cover;
   filter: saturate(0.72);
   animation: hall-in 1.2s ease-out;
 }
@@ -150,7 +150,7 @@ dialog.summons {
   left: 0;
   width: 100%;
   aspect-ratio: 1.75;
-  background: url(/vellum.webp) center/100% 100% no-repeat;
+  background: var(--vellum-art) center/100% 100% no-repeat;
   padding: 6% 8%;
   color: #692519;
   display: grid;
@@ -299,7 +299,7 @@ dialog.summons {
   padding: 24px 4px;
   background:
     radial-gradient(ellipse at center, #1d3455cc, #030814ee),
-    url(/academy.jpg) center/cover;
+    var(--hall-art) center/cover;
 }
 .vault button[aria-pressed='true'] {
   filter: drop-shadow(0 0 7px #ffcc65);

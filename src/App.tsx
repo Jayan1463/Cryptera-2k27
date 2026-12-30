@@ -47,7 +47,6 @@ import { academyAudio } from './utils/audio';
 
 // Additional programme pages share existing physical rooms.
 function castleRoom(id: SectionId): SectionId {
-  if (id === 'pass') return 'library';
   if (id === 'developers' || id === 'contact' || id === 'sponsors')
     return 'owl-tower';
   return id;
@@ -110,7 +109,13 @@ export default function App() {
   const [lit, setLit] = useState(false);
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
   const [quality, setQuality] = useState(() => preference('quality', 'Auto'));
-  const [tier, setTier] = useState(quality === 'Auto' ? 'Medium' : quality);
+  const initialTier = () => {
+    if (quality !== 'Auto') return quality;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return phone && ((memory ?? 8) <= 4 || navigator.hardwareConcurrency <= 4)
+      ? 'Low' : 'Medium';
+  };
+  const [tier, setTier] = useState(initialTier);
   const finish = useCallback(() => {
     remember('summoned', 'yes');
     setGatesOpen(true);
@@ -476,8 +481,8 @@ export default function App() {
     remember('quality', quality);
   }, [guide, reducedMotion, quality]);
   useEffect(() => {
-    setTier(quality === 'Auto' ? 'Medium' : quality);
-  }, [quality]);
+    setTier(initialTier());
+  }, [quality, phone]);
   useEffect(() => {
     document.documentElement.dataset.quality = tier;
   }, [tier]);
@@ -748,7 +753,7 @@ export default function App() {
         <Recovery fail={failCastle}>
           <Suspense
             fallback={
-              <div className="grid h-svh place-items-center font-display bg-[url(/academy.jpg)] bg-center bg-cover">
+              <div className="grid h-svh place-items-center font-display bg-[image:var(--hall-art)] bg-center bg-cover">
                 Entering the Great Hall…
               </div>
             }
@@ -758,10 +763,15 @@ export default function App() {
               index={SECTION_ORDER.indexOf(castleRoom(destination))}
               instantHome={instantHome}
               go={navigateToSection}
-              read={() => {
+              read={(passIndex) => {
                 if (destination === 'great-hall') navigateToSection('library');
                 else if (destination === 'arena') readSection('library', 'Flagship');
-                else readSection(destination);
+                else {
+                  readSection(destination);
+                  if (destination === 'pass' && passIndex != null)
+                    requestAnimationFrame(() => document.querySelectorAll('#pass .ticket')[passIndex]
+                      ?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+                }
               }}
               open={(item) => {
                 if ('volume' in item) {

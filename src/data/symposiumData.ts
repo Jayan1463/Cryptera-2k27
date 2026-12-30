@@ -413,5 +413,5 @@ export const ACADEMY_DESTINATIONS: AcademyDestination[] = [
   { id: 'owl-tower', label: 'Owl Tower', chamber: 'Notices & Register', xPercent: 76, yPercent: 76, summary: 'Organising heads, coordinators and announcements.' },
 ];
 
-export const SECTION_ORDER = ['great-hall', 'library', 'arena', 'lab', 'oracle', 'owl-tower', 'register', 'pass', 'sponsors', 'contact', 'developers'] as const;
+export const SECTION_ORDER = ['great-hall', 'library', 'pass', 'arena', 'lab', 'oracle', 'owl-tower', 'register', 'sponsors', 'contact', 'developers'] as const;
 export type SectionId = (typeof SECTION_ORDER)[number];

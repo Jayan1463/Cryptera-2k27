@@ -1,5 +1,16 @@
 @import 'tailwindcss';
 
+:root {
+  --hall-art: url('/academy.jpg');
+  --vellum-art: url('/vellum.webp');
+}
+@media (max-width: 970px) {
+  :root {
+    --hall-art: url('/phone/academy.webp');
+    --vellum-art: url('/phone/vellum.webp');
+  }
+}
+
 @font-face {
   font-family: 'Almendra SC';
   font-display: swap;
@@ -99,7 +110,7 @@ body {
   --margin-art: 46px;
   border: 0;
   border-radius: 0;
-  border-image: url(/vellum.webp) 250 268 fill / var(--margin-art) stretch;
+  border-image: var(--vellum-art) 24.414% 17.448% fill / var(--margin-art) stretch;
   --folio-paper: url('./illuminated-frame.svg?inline') center / 100% 100% no-repeat,
     radial-gradient(ellipse at 38% 34%, #fff0c6, #efd09b 65%, #c08847);
   background: var(--folio-paper);
@@ -628,7 +639,7 @@ dialog.portrait:not([open]) {
   text-align: center;
 }
 .campus button[aria-pressed=false], .journey > button:not([aria-current]) {
-  border-image: url(/vellum.webp) 250 268 fill / 20px stretch;
+  border-image: var(--vellum-art) 24.414% 17.448% fill / 20px stretch;
 }
 .campus button {font-weight:700; padding-inline:6px}
 .map-layout button:is(:hover,:focus-visible) {
@@ -666,7 +677,7 @@ dialog.patron-page {
   max-height: 90dvh;
   background:
     linear-gradient(#080812b3, #080812f5),
-    url('/academy.jpg') center/cover;
+    var(--hall-art) center/cover;
 }
 .patrons {
   text-align: center;
@@ -1008,7 +1019,7 @@ body .sky .brand span {color:#ffe8b4}
   border-radius: 0;
   background: url('./scroll-label.svg?inline') center / calc(100% - 8px) calc(100% - 8px) no-repeat,
     #ecd3a4 content-box;
-  border-image: url('/vellum.webp') 250 268 fill / 22px stretch;
+  border-image: var(--vellum-art) 24.414% 17.448% fill / 22px stretch;
   color: #311703;
   font: 700 18px/1.2 var(--font-body);
   letter-spacing: 0.01em;
@@ -1331,7 +1342,7 @@ body .backworld {font-size:16px; padding-inline:18px}
   background-image:
     url('./illuminated-frame.svg?inline'),
     linear-gradient(96deg, #80421066, transparent 11% 90%, #8e481455),
-    url('/vellum.webp'),
+    var(--vellum-art),
     radial-gradient(ellipse at 38% 34%, #fff0c6, #efd09b 65%, #c08847);
   background-position: center;
   background-size: 100% 100%, 100% 100%, 125% 145%, 100% 100%;
@@ -1339,7 +1350,7 @@ body .backworld {font-size:16px; padding-inline:18px}
   background-repeat: no-repeat;
   background-origin: padding-box;
   background-clip: padding-box;
-  border-image: url(/vellum.webp) 250 268 fill / var(--margin-art) stretch;
+  border-image: var(--vellum-art) 24.414% 17.448% fill / var(--margin-art) stretch;
   color: #301909;
 }
 [data-phone] #register .parchment-surface {
@@ -1382,7 +1393,7 @@ body .backworld {font-size:16px; padding-inline:18px}
 /* The header shares the already preloaded vellum, so the book cover
    need only be fetched when a book or panel opens. */
 .sky button.all-events, .journey3d button.roam {
-  --control-texture: url('/vellum.webp');
+  --control-texture: var(--vellum-art);
 }
 .sky button.all-events, .journey3d button.roam,
 #library [role=group] button, #oracle fieldset button, #lab button[aria-pressed],

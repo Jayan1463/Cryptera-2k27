@@ -3,12 +3,12 @@ import { test, expect } from '@playwright/test';
 test.use({
   hasTouch: true,
   viewport: { width: 390, height: 844 },
-  reducedMotion: 'reduce',
 });
 
 test('legacy link, separate entry, touch dismissal and daily schedule', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('cit:quality', 'Low'));
   await page.goto('/#arena');
   await page.getByText('Skip intro').tap();

@@ -154,7 +154,7 @@ export function Invitation({
             style={{ visibility: paperReady ? 'visible' : 'hidden' }}
           >
             <img
-              src="/invitation.webp"
+              src={matchMedia('(max-width: 970px)').matches ? '/phone/invitation.webp' : '/invitation.webp'}
               alt=""
               decoding="sync"
               onLoad={() => setPaperReady(true)}
