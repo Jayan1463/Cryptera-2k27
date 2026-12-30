@@ -540,7 +540,7 @@ html[data-quality='Medium'] .air b:nth-child(odd) {
   content: '';
   position: absolute;
   inset: 0 0 0 50%;
-  background: url(/vellum.webp) center/100% 100% no-repeat;
+  background: var(--vellum-art) center/100% 100% no-repeat;
   transform-origin: left;
   animation: leaf 0.59s ease-out both;
   pointer-events: none;
@@ -643,7 +643,7 @@ body:not([data-section='great-hall']) .air i::before {
 [aria-labelledby='grimoire-dialog-title'] .parchment-surface > div {
   border: 0;
   background: var(--folio-paper);
-  border-image: url(/vellum.webp) 250 268 fill / 58px stretch;
+  border-image: var(--vellum-art) 24.414% 17.448% fill / 58px stretch;
   padding: 54px 36px 48px;
   color: #291709;
 }

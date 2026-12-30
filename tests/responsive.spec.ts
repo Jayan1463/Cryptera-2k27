@@ -53,7 +53,7 @@ test('all four projected covers stay reachable across screen sizes', async ({
   await expect(covers.first()).toBeVisible({ timeout: 25000 });
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
-    await expect.soft
+    await expect.configure({ soft: true })
       .poll(
         () =>
           covers.evaluateAll((nodes) =>

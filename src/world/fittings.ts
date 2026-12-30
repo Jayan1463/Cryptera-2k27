@@ -1,3 +1,4 @@
+import { SECTION_ORDER } from '../data/symposiumData';
 import * as T from 'three';
 import { paint } from './stone';
 import type { Assets } from './rooms';
@@ -87,7 +88,7 @@ export function fittings(
   vellum: T.Texture,
 ) {
   if (i === 1) stacks(parent, assets, binding);
-  if (i === 2) {
+  if (SECTION_ORDER[i] === 'arena') {
     const squares = new T.InstancedMesh(
       new T.BoxGeometry(1.06, 0.025, 1.06),
       new T.MeshStandardMaterial({ roughness: 0.24 }),
@@ -122,7 +123,7 @@ export function fittings(
         parent.add(holder);
       }
   }
-  if (i === 3) {
+  if (SECTION_ORDER[i] === 'lab') {
     for (const s of [-1, 1]) {
       for (let j = 0; j < 5; j++) {
         const r = 0.85 + 0.08 * j;
@@ -171,7 +172,7 @@ export function fittings(
       tank.userData.action = 'shelf';
     }
   }
-  if (i === 4) {
+  if (SECTION_ORDER[i] === 'oracle') {
     for (let k = 0; k < 11; k++) {
       const hoop = new T.Mesh(
         new T.TorusGeometry(2.1 + k * 0.33, 0.036, 7, 112),
@@ -182,7 +183,7 @@ export function fittings(
       parent.add(hoop);
     }
   }
-  if (i === 6) {
+  if (SECTION_ORDER[i] === 'register') {
     parent.add(postOwl());
     for (let k = 0; k < 18; k++) {
       const bird = new T.BufferGeometry();

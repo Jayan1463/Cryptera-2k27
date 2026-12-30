@@ -1,3 +1,4 @@
+import { passes } from '../data/programme';
 import { goldenDust } from './flight';
 import { Countdown } from '../components/AcademyExtras';
 import { createGoldenOrbRig } from '../wizard/wizardRigBuilder';
@@ -42,7 +43,7 @@ type Props = {
   phone: boolean;
   index: number;
   go: (id: SectionId) => void;
-  read: () => void;
+  read: (passIndex?: number) => void;
   open: (e: RoomItem) => void;
   quality: string;
   adapt?: (quality: string) => void;
@@ -63,6 +64,7 @@ type Props = {
 type SceneProps = Props & {
   roaming: boolean;
   roam: (v: boolean) => void;
+  settled: boolean;
   ready: () => void;
   say: (s: string) => void;
   hint: (s: string) => void;
@@ -73,17 +75,26 @@ type SceneProps = Props & {
   coverLabels: React.RefObject<HTMLDivElement | null>;
   skip: number;
 };
+const art = matchMedia('(max-width: 970px)').matches ? '/phone/' : '/';
+const modelUrls = models.map((name) => '/world/' + name + '.glb');
+const configureModels = (loader: GLTFLoader) => loader.setMeshoptDecoder(MeshoptDecoder);
 const textures = ['stone-diff', 'stone-nor_gl', 'floor-diff', 'floor-nor_gl']
   .map((n) => '/world/' + n + '.webp')
-  .concat('/vellum.webp', '/binding.webp', '/invitation.webp');
+  .concat(art + 'vellum.webp', '/binding.webp', art + 'invitation.webp');
+// Start both batches together. Otherwise the texture hook suspends before
+// the model loader can start a single download.
+useLoader.preload(T.TextureLoader, textures);
+useLoader.preload(GLTFLoader, modelUrls, configureModels);
+function canScrollList(target: EventTarget | null, delta: number) {
+  const list = target instanceof Element && target.closest('.arena-events');
+  if (!list) return false;
+  return delta > 0 ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 1;
+}
+
 function Chamber(p: SceneProps) {
   const { gl, camera, scene, size, invalidate } = useThree();
   const maps = useLoader(T.TextureLoader, textures);
-  const files = useLoader(
-    GLTFLoader,
-    models.map((n) => '/world/' + n + '.glb'),
-    (loader) => loader.setMeshoptDecoder(MeshoptDecoder),
-  );
+  const files = useLoader(GLTFLoader, modelUrls, configureModels);
   const stage = useMemo(() => {
     const assets = Object.fromEntries(
       models.map((name, i) => [name, files[i]]),
@@ -144,6 +155,7 @@ function Chamber(p: SceneProps) {
       light: true,
     });
     return {
+      tint: new T.Color(),
       wake,
       rooms,
       ensureRoom,
@@ -224,20 +236,22 @@ function Chamber(p: SceneProps) {
     };
   }, [stage]);
   useEffect(() => {
-    if (!p.phone) return;
-    let timer = 0;
-    let index = 0;
-    const warm = () => {
-      if (firstFrame.current !== null && !document.hidden) {
-        while (index < names.length && rooms[index]) index++;
-        if (index === names.length) return;
-        stage.ensureRoom(index++);
-      }
-      timer = window.setTimeout(warm, 100);
+    // Warm only the next exhibit, leaving the rest for actual navigation.
+    // A jump via the map still builds its destination synchronously.
+    const next = p.index + 1;
+    if (!p.phone || !p.settled || next >= names.length || rooms[next]) return;
+    const prepare = () => {
+      if (document.hidden || rooms[next] || m.travel || latest.current.paused) return;
+      const room = stage.ensureRoom(next);
+      void gl.compileAsync(room.props, camera, scene);
     };
-    timer = window.setTimeout(warm, 100);
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(prepare, { timeout: 1200 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(prepare, 400);
     return () => clearTimeout(timer);
-  }, [stage, p.phone]);
+  }, [stage, p.index, p.phone, p.settled, gl, camera, scene]);
 
   useLayoutEffect(() => {
     keys.current.clear();
@@ -360,7 +374,9 @@ function Chamber(p: SceneProps) {
       if (j != null && items(p.index)[j]) p.select(j);
       const name =
         target?.action === 'item'
-          ? items(p.index)[j]?.title || labels[p.index]
+          ? SECTION_ORDER[p.index] === 'pass'
+            ? passes[j]?.name
+            : items(p.index)[j]?.title || labels[p.index]
           : (
               {
                 orb: 'Catch the winged orb',
@@ -380,12 +396,12 @@ function Chamber(p: SceneProps) {
         p = latest.current;
       if (
         e.pointerType === 'touch' &&
-        Math.abs(dy) > 80 &&
+        Math.abs(dy) > 56 &&
         Math.abs(dy) > Math.abs(e.clientX - down[0])
       ) {
         m.look = down[2];
         m.pitch = down[3];
-        p.go(SECTION_ORDER[T.MathUtils.clamp(p.index - Math.sign(dy), 0, 6)]);
+        // The tour container handles vertical gestures, including over controls.
         down = null;
         return;
       }
@@ -407,7 +423,7 @@ function Chamber(p: SceneProps) {
           point.z + p.index * pitch < -7 &&
           point.z + p.index * pitch > -13
         ) {
-          if (p.index < 6) p.go(SECTION_ORDER[p.index + 1]);
+          if (p.index < names.length - 1) p.go(SECTION_ORDER[p.index + 1]);
           else p.read();
           return;
         }
@@ -431,7 +447,7 @@ function Chamber(p: SceneProps) {
         p.orb();
       }
       if (hit.action === 'door')
-        p.index === 6 ? p.read() : p.go(SECTION_ORDER[p.index + 1]);
+        SECTION_ORDER[p.index] === 'register' ? p.read() : p.go(SECTION_ORDER[p.index + 1]);
       if (hit.action === 'shelf') p.read();
       if (hit.action === 'item') {
         const target = rooms[p.index].icons[hit.j];
@@ -451,7 +467,8 @@ function Chamber(p: SceneProps) {
                 p.open(ev);
             }, 430);
           }
-        } else if (p.index === 5) p.portrait(hit.j);
+        } else if (SECTION_ORDER[p.index] === 'pass') p.read(hit.j);
+        else if (SECTION_ORDER[p.index] === 'owl-tower') p.portrait(hit.j);
         else p.read();
       }
       if (hit.action === 'mage') {
@@ -540,16 +557,16 @@ function Chamber(p: SceneProps) {
       firstFrame.current = requestAnimationFrame(() => latest.current.ready());
     }
 
-    if (p.adapt && !p.still && delta < 0.5) {
+    if (p.adapt && !p.still && !p.paused && !m.travel && delta < 1) {
       const sample = budget.current;
       sample.seconds += delta;
       sample.frames++;
-      if (sample.seconds >= 3) {
+      if (sample.seconds >= (p.phone ? 1.5 : 3)) {
         const fps = sample.frames / sample.seconds;
         sample.fast = fps > 56 ? sample.fast + 1 : 0;
         if (fps < 36 && p.quality !== 'Low')
           p.adapt(p.quality === 'High' ? 'Medium' : 'Low');
-        else if (sample.fast >= 3 && p.quality === 'Low') p.adapt('Medium');
+        else if (sample.fast >= (p.phone ? 6 : 3) && p.quality === 'Low') p.adapt('Medium');
         sample.seconds = sample.frames = 0;
       }
     }
@@ -565,7 +582,7 @@ function Chamber(p: SceneProps) {
     if (m.tick(dt, mage.root, aspect, p.still)) p.travel(false);
     const t = m.time,
       lift = m.lift;
-    const bay = T.MathUtils.clamp(Math.floor((12 - m.z) / pitch), 0, 6),
+    const bay = T.MathUtils.clamp(Math.floor((12 - m.z) / pitch), 0, names.length - 1),
       z0 = -pitch * bay,
       local = m.z - z0;
     if (!p.still) {
@@ -641,10 +658,10 @@ function Chamber(p: SceneProps) {
 
       r.props.scale.setScalar(narrow ? 0.72 : 1);
       r.props.position.x = narrow
-        ? i === 4 || i === 6
+        ? SECTION_ORDER[i] === 'oracle' || SECTION_ORDER[i] === 'register'
           ? -0.73
           : -0.09
-        : i === 4 || i === 6
+        : SECTION_ORDER[i] === 'oracle' || SECTION_ORDER[i] === 'register'
           ? -0.55
           : 0;
       const clearance = T.MathUtils.smoothstep(5.2 - offset, 0.1, 4);
@@ -653,7 +670,7 @@ function Chamber(p: SceneProps) {
         : -5 * (p.phone ? clearance : Math.max(lift, clearance));
       r.flames.forEach((o, j) => {
         o.visible =
-          (p.quality !== 'Low' || j % 2 === 0) &&
+          (p.quality !== 'Low' && (!p.phone || p.quality !== 'Medium') || j % 2 === 0) &&
           (p.roaming || o.position.z < offset + 0.8);
         if (!o.visible) return;
         o.userData.home ??= o.position.x;
@@ -672,7 +689,7 @@ function Chamber(p: SceneProps) {
       });
       r.torches.forEach((o) => (o.children[1].visible = m.light));
       if (!r.props.visible) return;
-      if (i === 6) {
+      if (SECTION_ORDER[i] === 'register') {
         const owl = r.props.getObjectByName('post-owl')!;
         const phase = p.still ? 0 : t * 0.68;
         owl.position.set(
@@ -705,21 +722,21 @@ function Chamber(p: SceneProps) {
             delete o.userData.cover;
           }
         }
-        if (i !== 2) {
+        if (SECTION_ORDER[i] !== 'arena') {
           o.userData.start ??= o.position.y;
           o.position.y =
             o.userData.start +
-            (narrow ? 0.65 : 0) -
+            (narrow ? (SECTION_ORDER[i] === 'pass' ? 0.32 : 0.65) : 0) -
             (fixedStacks ? 5 * clearance : 0) +
             Math.sin(t * 1.6 + j) * 0.075;
         }
         o.rotation.y =
-          i === 2 ? t * 0.085 : Math.sin(t * 0.56 + j) * 0.11 - j * 0.06 - 0.04;
+          SECTION_ORDER[i] === 'arena' ? t * 0.085 : Math.sin(t * 0.56 + j) * 0.11 - j * 0.06 - 0.04;
         o.position.z = damp(
           o.position.z,
           (i === 1 ? 0 : -0.35) + (m.hover === j ? 0.5 : 0),
         );
-        if (i === 4)
+        if (SECTION_ORDER[i] === 'oracle')
           o.children.forEach((r, k) => {
             if (k < 6) r.rotation.y = t * (0.26 + k * 0.068);
           });
@@ -766,25 +783,30 @@ function Chamber(p: SceneProps) {
         });
       }
     }
-    const y0 = bay * rise;
-    moon.position.set(3, y0 + 10, z0 + 3);
-    moon.target.position.set(0, y0, z0 - 2);
+    // Blend the lighting rig across the doorway in either direction.
+    const next = Math.min(names.length - 1, bay + 1);
+    const mix = T.MathUtils.smoothstep(-local, 5, 12);
+    const lightRoom = T.MathUtils.lerp(bay, next, mix);
+    const y0 = lightRoom * rise;
+    const lightZ = -lightRoom * pitch;
+    moon.position.set(3, y0 + 10, lightZ + 3);
+    moon.target.position.set(0, y0, lightZ - 2);
     sconces.forEach((l, i) => {
       l.position.set(
         (i % 2 ? 1 : -1) * 3.36,
         y0 + 2.05,
-        z0 + (i < 2 ? -6.5 : i < 4 ? 1.8 : 6.1),
+        lightZ + (i < 2 ? -6.5 : i < 4 ? 1.8 : 6.1),
       );
       l.intensity = m.light ? 29 + Math.sin(t * 5 + i) * 1.9 : 0;
     });
-    rim.color.set(accents[bay]);
-    rim.position.set(0, y0 + 5, z0 - 8);
+    rim.color.set(accents[bay]).lerp(stage.tint.set(accents[next]), mix);
+    rim.position.set(0, y0 + 5, lightZ - 8);
     rim.intensity = 95;
     fill.position.set(0.85, base + 2.5, m.z - 1.55);
     orb.root.visible =
       !m.travel &&
       t - m.caught > 3.9 &&
-      (p.roaming || p.index === 4 || t - m.caught < 15);
+      (p.roaming || SECTION_ORDER[p.index] === 'oracle' || t - m.caught < 15);
     orb.root.position.set(
       0.8 + 1.24 * Math.sin(t * 0.86),
       base + 2.58 + 0.43 * Math.cos(t * 1.24),
@@ -894,11 +916,13 @@ export default function World(p: Props) {
     if (!gl) p.fail();
     else gl.getExtension('WEBGL_lose_context')?.loseContext();
   }, []);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const last = useRef({ at: -2000, dir: 0, sum: 0, when: 0 });
   const i = p.index,
     entries = items(i);
-  const step = (n: number) =>
-    p.go(SECTION_ORDER[T.MathUtils.clamp(i + n, 0, 6)]);
+  const step = (n: number) => {
+    if (i + n >= 0 && i + n < names.length) p.go(SECTION_ORDER[i + n]);
+  };
   useEffect(() => {
     roam(false);
     select(0);
@@ -911,11 +935,11 @@ export default function World(p: Props) {
       return () => clearTimeout(t);
     }
   }, [text]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     function wheel(e: WheelEvent) {
       if (
         p.paused ||
-        (e.target instanceof Element && e.target.closest('.arena-events')) ||
+        canScrollList(e.target, e.deltaY) ||
         document.querySelector('dialog[open],[role=dialog]') ||
         e.ctrlKey ||
         !e.deltaY
@@ -962,6 +986,25 @@ export default function World(p: Props) {
   return (
     <div
       className={'journey3d' + (roaming ? ' roaming' : '')}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        const target = e.target as Element;
+        const panel = target.closest('.inscription');
+        const scrolling = panel && panel.scrollHeight > panel.clientHeight &&
+          getComputedStyle(panel).overflowY === 'auto';
+        swipe.current = e.touches.length === 1 && !scrolling && !target.closest('dialog,.arena-events')
+          ? { x: touch.clientX, y: touch.clientY } : null;
+      }}
+      onTouchCancel={() => { swipe.current = null; }}
+      onTouchEnd={(e) => {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || p.paused || travel) return;
+        const touch = e.changedTouches[0];
+        const dy = start.y - touch.clientY;
+        if (Math.abs(dy) > 56 && Math.abs(dy) > Math.abs(start.x - touch.clientX))
+          step(Math.sign(dy));
+      }}
       aria-label="Castle tour"
       inert={p.paused}
       role="main"
@@ -988,7 +1031,9 @@ export default function World(p: Props) {
         }
         camera={{ near: 0.045, far: 52, position: [0, 1.65, 10] }}
         gl={{
-          antialias: true,
+          // Context attributes are fixed at creation. Keep smooth edges
+          // unless this phone starts with a constrained render budget.
+          antialias: !p.phone || p.quality !== 'Low',
           powerPreference: 'default',
           toneMapping: T.ACESFilmicToneMapping,
           toneMappingExposure: 1.35,
@@ -1002,6 +1047,7 @@ export default function World(p: Props) {
             chat={interact}
             roaming={roaming}
             roam={roam}
+            settled={ready && !travel && !covered && !p.paused}
             ready={() => {
               setReady(true);
               p.lit(true);
@@ -1032,8 +1078,29 @@ export default function World(p: Props) {
           >
             <X />
           </button>
-          <h2>The academy guide</h2>
-          <p>{entries[selected]?.mascotTip || 'What would you like to see?'}</p>
+          {i === 0 ? (
+            <>
+              <h2>About Cryptera 2K27</h2>
+              <div className="wizard-story">
+                <p>
+                  Cryptera 2K27 is an exciting and dynamic national-level technical
+                  symposium organized by the Department of Computer Science and
+                  Engineering at Coimbatore Institute of Technology.
+                </p>
+                <p>
+                  This premier event serves as a platform for tech enthusiasts,
+                  innovators, and students from across the country to showcase
+                  their knowledge, skills, and creativity in the rapidly evolving
+                  fields of computer science and engineering.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>The academy guide</h2>
+              <p>{entries[selected]?.mascotTip || 'What would you like to see?'}</p>
+            </>
+          )}
           <button
             className="row"
             aria-expanded={actions}
@@ -1115,6 +1182,7 @@ export default function World(p: Props) {
               [
                 '',
                 'Events',
+                'Admission',
                 'Competitions',
                 'Workshops',
                 'Event finder',
@@ -1132,15 +1200,29 @@ export default function World(p: Props) {
         {!i && (
           <>
             <div className="edition">2K27</div>
-            <p>
-              Department of Computer Science &amp; Engineering
-              <br />
-              Coimbatore Institute of Technology
-            </p>
+            <button
+              className="wizard-welcome"
+              aria-haspopup="dialog"
+              onClick={interact}
+            >
+              <span>{p.guide === 'Off' ? 'About Cryptera' : 'A word from the wizard'} <ChevronRight size={16} /></span>
+              Welcome to Cryptera 2K27, the national technical symposium at
+              Coimbatore Institute of Technology!
+            </button>
           </>
         )}
+        {SECTION_ORDER[i] === 'pass' && (
+          <div className="pass-options">
+            {passes.map((pass, index) => (
+              <button key={pass.name} onClick={() => p.read(index)}>
+                <span>{pass.name}</span><strong>₹{pass.price}</strong>
+                <ArrowRight size={16} />
+              </button>
+            ))}
+          </div>
+        )}
         {entries.length > 0 && (
-          <div className={i === 2 ? 'tomes arena-events' : 'tomes'}>
+          <div className={SECTION_ORDER[i] === 'arena' ? 'tomes arena-events' : 'tomes'}>
             {entries.map((e, j) => (
               <button
                 key={e.id}
@@ -1154,7 +1236,7 @@ export default function World(p: Props) {
             ))}
           </div>
         )}
-        {i === 5 && (
+        {SECTION_ORDER[i] === 'owl-tower' && (
           <div className="tomes">
             {FACULTY_PORTRAITS.map((person, j) => (
               <button key={person.id} onClick={() => p.portrait(j)}>
@@ -1205,7 +1287,7 @@ export default function World(p: Props) {
           <Compass />
           <span>{names[i]}</span>
           <button
-            disabled={i === 6}
+            disabled={SECTION_ORDER[i] === 'register'}
             aria-label="Next room"
             onClick={() => step(1)}
           >
@@ -1215,7 +1297,7 @@ export default function World(p: Props) {
         <button
           className="directions"
           onClick={() =>
-            travel ? setSkip((n) => n + 1) : i === 6 ? p.read() : step(1)
+            travel ? setSkip((n) => n + 1) : SECTION_ORDER[i] === 'register' ? p.read() : step(1)
           }
         >
           <Mouse size={16} />
@@ -1223,7 +1305,7 @@ export default function World(p: Props) {
             ? 'Lighting the hall…'
             : travel
               ? 'Skip travel'
-              : hint || (i === 6 ? 'Open registration' : 'Scroll to travel')}
+              : hint || (SECTION_ORDER[i] === 'register' ? 'Open registration' : 'Scroll to travel')}
         </button>
         <div>
           {p.guide === '3D' && (
@@ -1233,7 +1315,7 @@ export default function World(p: Props) {
           )}
           <button
             aria-label="Academy map"
-            style={p.phone && !i && !roaming && !travel ? { visibility: 'hidden' } : undefined}
+            hidden={p.phone && !i && !roaming && !travel}
             onClick={p.map}
           >
             <Map />

@@ -4,3 +4,5 @@ qa/
 .DS_Store
 .next/
 dist/
+.vercel
+.env*
