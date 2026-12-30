@@ -787,14 +787,6 @@ body:has(.journey3d) .sky {
 
 .cover-labels .long-title strong { font-size: 27px; white-space: nowrap; }
 
-.journey3d .inscription .arena-events {
-  pointer-events: auto;
-  max-height: min(32vh, 310px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: #d4af71 #120d17;
-}
-
 /* Keep the library controls below the projected covers on small screens. */
 @media (max-aspect-ratio: 95/100) and (max-width: 700px) {
   .journey3d:has(.cover-labels:not([hidden])) .roam[aria-pressed='false'] {
@@ -945,28 +937,158 @@ body:has(.journey3d) .sky {
   [data-phone] .journey3d .inscription .commands {
     margin-top: 10px;
   }
-  [data-phone] .journey3d .inscription .arena-events {
-    max-height: 176px;
-    touch-action: pan-y;
-    scroll-snap-type: y proximity;
-    background: linear-gradient(90deg, #0608129c, transparent);
-  }
-  [data-phone] .journey3d .arena-events button { scroll-snap-align: start; }
-  [data-phone] .journey3d .inscription:has(.arena-events)::before {
-    background: linear-gradient(transparent, #080912dc 13%, #080912c9 86%, transparent);
-  }
 }
 @media (max-width: 370px) and (orientation: portrait) {
-  [data-phone] .journey3d:has(.room-title) .roam svg { display: none; }
   [data-phone] .journey3d .inscription .commands button { padding-inline: 10px; }
 }
 @media (max-height: 600px) and (orientation: portrait) {
   [data-phone] .journey3d .inscription .tomes button { min-height: 40px; padding-block: 4px; }
-  [data-phone] .journey3d .inscription .arena-events { max-height: 120px; }
   [data-phone] .journey3d .pass-options { margin-top: 6px; gap: 4px; }
   [data-phone] .journey3d .pass-options button { padding-block: 6px; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   [data-phone] .journey3d .inscription { overscroll-behavior: contain; }
-  [data-phone] .journey3d .inscription .arena-events { max-height: none; }
+}
+
+.journey3d .inscription .room-note {
+  display: block;
+  margin-top: 10px;
+  max-width: 36ch;
+  text-wrap: pretty;
+  line-height: 1.45;
+}
+@media (max-width: 400px) {
+  [data-phone] .journey3d:has(.room-title) .roam svg { display: none; }
+  [data-phone] .journey3d .inscription:has(.room-title) .begin {
+    max-width: calc(90vw - 104px);
+    padding-inline: 10px;
+  }
+}
+
+/* Chapter VII — the three seals also have keyboard and touch targets. */
+.crest-directory {
+  display: grid;
+  width: min(325px, 100%);
+  margin-top: 18px;
+  pointer-events: auto;
+}
+.journey3d .crest-directory button {
+  --jewel: #ff935e;
+  min-height: 48px;
+  color: #fff0cb;
+  font: 600 clamp(18px, 1.38vw, 23px)/1.2 var(--font-body);
+  border-bottom: 1px solid #ffda8c42;
+  text-shadow: 0 2px 5px #100818;
+}
+.journey3d .crest-directory button:nth-child(2) { --jewel: #8bdcff; }
+.journey3d .crest-directory button:nth-child(3) { --jewel: #89ffcb; }
+.crest-directory svg:first-child {
+  color: var(--jewel);
+  filter: drop-shadow(0 0 5px var(--jewel));
+}
+.crest-directory svg:last-child { margin-left: auto; color: #ffda8c; }
+.crest-directory button:is(:hover,:focus-visible) {
+  color: var(--jewel);
+  background: linear-gradient(90deg, transparent, #ffda8c14, transparent);
+}
+@media (max-aspect-ratio: 95/100) {
+  .crest-directory { width: 100%; margin-top: 6px; }
+  .journey3d .crest-directory button { min-height: 44px; font-size: 17px; }
+}
+@media (max-height: 540px) {
+  .journey3d .crest-directory { margin-top: 2px; }
+  .journey3d .crest-directory button { min-height: 38px; font-size: 16px; }
+}
+
+/* Phone controls sit inside the usable viewport even with browser chrome. */
+@media (max-aspect-ratio: 95/100) {
+  [data-phone] .journey3d .deck {
+    left: max(4px, env(safe-area-inset-left));
+    right: max(4px, env(safe-area-inset-right));
+  }
+  [data-phone] .journey3d .deck span {
+    text-align: center;
+    white-space: normal;
+    line-height: 1.05;
+    letter-spacing: normal;
+    text-wrap: balance;
+  }
+  [data-phone] .journey3d .deck button {
+    min-width: clamp(40px, 12vw, 46px);
+  }
+  [data-phone] .journey3d .inscription .volumes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 6px;
+  }
+  [data-phone] .journey3d .inscription .volumes button {
+    min-height: 48px;
+    gap: 8px;
+    padding-block: 6px;
+    line-height: 1.15;
+    border-bottom: 1px solid #ffda8c38;
+  }
+  [data-phone] .volumes button::before { content: none; }
+  [data-phone] .journey3d .inscription .volumes small {
+    order: -1;
+    min-width: 1.2em;
+    color: #ffcf7f;
+    font-size: 14px;
+    text-align: center;
+  }
+  [data-phone] .journey3d .inscription .volumes span { text-wrap: balance; }
+  [data-phone] .journey3d .inscription .commands button { min-height: 46px; }
+  [data-phone] .journey3d .deck[data-travelling] .directions {
+    display: flex;
+    min-width: 110px;
+    bottom: 48px;
+    color: #ffdb91;
+    background: #100c18cc;
+    border: 1px solid #ba914c;
+    border-radius: 5px;
+  }
+  [data-phone] .deck .directions svg { display: none; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  [data-phone] .journey3d .deck {
+    bottom: max(4px, env(safe-area-inset-bottom));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  [data-phone] .journey3d .deck > div { display: flex; gap: 0; }
+  [data-phone] .journey3d .deck > div:first-child {
+    border-right: 1px solid #e1b76766;
+    padding-right: 6px;
+  }
+  [data-phone] .journey3d .deck :is(span, div > svg) { display: none; }
+  [data-phone] .journey3d button.roam:not([aria-pressed='true']) {
+    top: 70px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  [data-phone] .journey3d button.roam[aria-pressed='false'] span { display: none; }
+  [data-phone] .journey3d button.roam[aria-pressed='true'] {
+    top: 70px;
+    bottom: auto;
+    right: 4%;
+    left: auto;
+  }
+  [data-phone] .journey3d .walkhelp { bottom: 52px; }
+  [data-phone] .journey3d .inscription .pass-options {
+    margin-top: 6px;
+    gap: 5px;
+  }
+  [data-phone] .journey3d .pass-options button {
+    padding: 6px 11px;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  [data-phone] .journey3d .inscription .commands { margin-top: 6px; }
+  [data-phone] .journey3d .inscription .commands button { min-height: 44px; }
 }

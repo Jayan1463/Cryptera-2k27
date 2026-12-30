@@ -24,9 +24,12 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
     await page.locator('.wizard-welcome').tap();
     await expect(page.locator('.wizard-story')).toContainText('Cryptera 2K27');
     await page.locator('.wizard-menu .float-right').tap();
-    for (let i = 0; i < 8; i++) {
+    const rooms = ['Great Hall', 'Enchanted Library', 'Passes', 'Workshop', 'Team',
+      'Sponsors', 'Contacts', 'Developers', 'Registration'];
+    for (let i = 0; i < rooms.length; i++) {
       if (i) await page.getByRole('button', { name: 'Next room' }).tap();
       await page.locator('.inscription:not(.moving)').waitFor();
+      await expect(page.locator('.deck span')).toHaveText(rooms[i]);
       for (const [width, height] of [[320, 568], [360, 740], [412, 915]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => document.fonts.ready);
@@ -40,9 +43,39 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
         expect(blocked, 'Room ' + i + ' at ' + width).toEqual([]);
       }
     }
+    await expect(page.getByRole('button', { name: 'Next room' })).toBeDisabled();
+    await page.locator('.commands .begin').tap();
+    await expect(page.locator('#register')).toContainText('Registration Opening Soon');
     expect([...art].sort()).toEqual(['/phone/academy.webp', '/phone/invitation.webp', '/phone/vellum.webp']);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
   }
+});
+
+test.use({ hasTouch: true });
+
+test('each celestial crest opens its developer on a short touch screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?autostart=1');
+  await expect(page.locator('.directions')).toHaveText('Scroll to travel', { timeout: 25000 });
+  await page.locator('.mobilemenu').click();
+  await page.locator('.menu-link').filter({ hasText: 'Developers' }).click();
+  await expect(page.locator('.architect')).toHaveCount(3);
+  for (const [x, y, name] of [
+    [64, 136, 'Sri Shankar N'],
+    [160, 122, 'Mrithyunjayan M'],
+    [252, 138, 'Sanjay R'],
+  ] as const) {
+    await page.locator('.backworld').click();
+    await expect(page.locator('.crest-directory')).toBeVisible();
+    await page.locator('.journey3d canvas').tap({ position: { x, y } });
+    await expect(page.locator('.architect h3')).toHaveText(name);
+    await expect(page.locator('.architect .channels a')).toHaveCount(2);
+  }
+  await page.getByLabel('Next developer').click();
+  await expect(page.locator('.architect h3')).toHaveText('Sri Shankar N');
+  await page.getByText('All developers', { exact: true }).click();
+  await expect(page.locator('.architect')).toHaveCount(3);
 });

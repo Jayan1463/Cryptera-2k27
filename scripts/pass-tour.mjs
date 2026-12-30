@@ -77,11 +77,12 @@ try {
     .click();
   await compare();
   for (const name of [
-    'Duelling Arena',
-    'Potions Laboratory',
-    'Oracle Chamber',
-    'Portrait Gallery',
-    'Owl Post',
+    'Workshop',
+    'Team',
+    'Sponsors',
+    'Contacts',
+    'Developers',
+    'Registration',
   ]) {
     await page.getByLabel('Next room').click();
     await check(name);

@@ -17,34 +17,32 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(process.env.URL || 'http://127.0.0.1:4173');
+  await page.getByText('Skip intro').click();
   await page.waitForSelector('canvas');
-  await page.waitForTimeout(3600);
-  for (const [i, name] of [
-    'home',
-    'library',
-    'arena',
-    'lab',
-    'oracle',
-    'portraits',
-    'post',
-  ].entries()) {
+  const steps = [
+    ['home', 'Great Hall', 'Home'],
+    ['library', 'Enchanted Library', 'Events'],
+    ['pass', 'Passes', 'Pass'],
+    ['lab', 'Workshop', 'Workshop'],
+    ['team', 'Team', 'Team'],
+    ['sponsors', 'Sponsors', 'Sponsors'],
+    ['contacts', 'Contacts', 'Contacts'],
+    ['developers', 'Developers', 'Developers'],
+    ['register', 'Registration', 'Register'],
+  ];
+  for (const [i, [name, room, link]] of steps.entries()) {
     if (i) await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(i ? 4250 : 1100);
-    assert.equal(
-      await page
-        .locator('.stops button[aria-current]')
-        .getAttribute('aria-label'),
-      'Travel to ' +
-        [
-          'Great Hall',
-          'Enchanted Library',
-          'Duelling Arena',
-          'Potions Laboratory',
-          'Oracle Chamber',
-          'Portrait Gallery',
-          'Owl Post',
-        ][i],
+    await page.waitForFunction(title =>
+      document.querySelector('.deck span')?.textContent === title &&
+      document.querySelector('.inscription:not(.moving)') &&
+      !/Lighting|Skip travel/.test(document.querySelector('.directions')?.textContent),
+      room,
     );
+    assert.equal(
+      await page.locator('.stops button[aria-current]').getAttribute('aria-label'),
+      'Travel to ' + room,
+    );
+    assert.equal((await page.locator('.sky button[aria-current]').innerText()).trim(), link);
     await page.screenshot({ path: 'qa/' + name + '.jpg', quality: 92 });
     console.log(name);
   }

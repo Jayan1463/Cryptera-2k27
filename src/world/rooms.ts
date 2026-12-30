@@ -1,3 +1,5 @@
+import { crest, skyChart } from './celestial';
+import { tour } from '../data/tour';
 import { passScroll } from './passScroll';
 import { fittings } from './fittings';
 import * as T from 'three';
@@ -5,27 +7,9 @@ import { paint, standard, structure, glass, halo, rise, pitch } from './stone';
 import { FACULTY_PORTRAITS, SECTION_ORDER } from '../data/symposiumData';
 
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { catalogue, group, volumes, eventDates, passes } from '../data/programme';
-export const names = [
-  'Great Hall',
-  'Enchanted Library',
-  'Passes',
-  'Duelling Arena',
-  'Potions Laboratory',
-  'Oracle Chamber',
-  'Portrait Gallery',
-  'Owl Post',
-];
-export const labels = [
-  'Explore events',
-  'Browse all books',
-  'Compare passes',
-  'Enter the arena',
-  'Explore workshops',
-  'Consult the oracle',
-  'View office bearers',
-  'Registration',
-];
+import { developers, group, volumes, eventDates, passes } from '../data/programme';
+export const names = tour.map(room => room.title);
+export const labels = tour.map(room => room.action);
 export const colors = [
   '#651123',
   '#12574c',
@@ -34,6 +18,7 @@ export const colors = [
   '#125956',
   '#4a2876',
   '#7c431e',
+  '#325469',
   '#373276',
 ];
 export const accents = [
@@ -44,6 +29,7 @@ export const accents = [
   '#72e8ff',
   '#c08bff',
   '#ffcf8a',
+  '#76f4d0',
   '#96baff',
 ];
 const libraryBooks = volumes.map((volume, index) => ({
@@ -55,8 +41,7 @@ const libraryBooks = volumes.map((volume, index) => ({
   date: eventDates,
   mascotTip: 'Open this book to explore ' + group(volume).length + ' events.',
 }));
-const flagship = group('Flagship').map(event => catalogue.find(item => item.id === event.id)!);
-export const items = (i: number) => i === 1 ? libraryBooks : SECTION_ORDER[i] === 'arena' ? flagship : [];
+export const items = (i: number) => SECTION_ORDER[i] === 'library' ? libraryBooks : [];
 export type RoomItem = ReturnType<typeof items>[number];
 export const models = [
   'door',
@@ -66,7 +51,6 @@ export const models = [
   'books',
   'shelf',
   'desk',
-  'chess',
 ];
 export type Assets = Record<string, GLTF>;
 const brass = new T.MeshStandardMaterial({
@@ -108,8 +92,8 @@ function model(src: T.Object3D) {
   });
   return o;
 }
-export function castle(textures: T.Texture[], assets: Assets) {
-  const geometry = structure(),
+export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
+  const geometry = structure(phone),
     rose = glass(),
     aura = halo();
   const [stone, normal, tile, grain, vellum, binding, envelope] = textures;
@@ -261,7 +245,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
     ).material.opacity = 0.56;
     const torches: T.Object3D[] = [];
     for (const s of [-1, 1]) {
-      for (const z of SECTION_ORDER[i] === 'arena' ? [-6.25, 5.5] : [-6.25, -2.4, 1.45, 5.5]) {
+      for (const z of [-6.25, -2.4, 1.45, 5.5]) {
         const stick = place(
           wall,
           model(assets.candle.scene),
@@ -320,7 +304,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
       place(props, model(assets.desk.scene), x, 0, z, k);
       shadow(props, x, 0, z, k * 3);
     };
-    fittings(i, props, assets, brass, binding, vellum);
+    fittings(i, props, assets, brass, binding, vellum, phone);
     if (SECTION_ORDER[i] === 'pass') {
       passes.forEach((_, j) => {
         const x = (j - 1) * 1.65;
@@ -412,11 +396,6 @@ export function castle(textures: T.Texture[], assets: Assets) {
         covers.push(plate);
       }
     }
-    if (SECTION_ORDER[i] === 'arena') {
-      tables(0, -0.45, 2.3);
-      const chess = icon(flagship.findIndex(event => event.id === 'chess'), 0, 1.32, -0.45);
-      place(chess, model(assets.chess.scene), 0, 0, 0, 4.3);
-    }
     if (SECTION_ORDER[i] === 'lab') {
       for (let j = 0; j < 3; j++) {
         const x = (j - 1) * 1.53;
@@ -489,17 +468,33 @@ export function castle(textures: T.Texture[], assets: Assets) {
         place(bottle, new T.Sprite(lightmap(aura, hue)), 0, -0.2, 0, 2.8);
       }
     }
-    if (SECTION_ORDER[i] === 'oracle') {
-      const globe = icon(0, 1, 1.84, -0.4);
-      tables(1, -0.4, 1.4);
-      for (let j = 0; j < 6; j++) {
-        const ring = place(
-          globe,
-          new T.Mesh(new T.TorusGeometry(0.56 + j * 0.12, 0.025, 9, 80), brass),
-        );
-        ring.rotation.set(j * 0.75, 0, j * 0.62);
-      }
-      place(globe, new T.Sprite(lightmap(aura, '#df86ff')), 0, 0, 0, 3);
+    if (SECTION_ORDER[i] === 'sponsors') {
+      const shield = icon(0, 0, 1.9, 0);
+      const outline = new T.Shape();
+      outline.moveTo(-0.93, 1);
+      outline.lineTo(0.93, 1);
+      outline.bezierCurveTo(0.93, -0.5, 0.83, -0.72, 0, -1.18);
+      outline.bezierCurveTo(-0.83, -0.72, -0.93, -0.5, -0.93, 1);
+      const rim = new T.ExtrudeGeometry(outline, {
+        depth: 0.08, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2,
+      });
+      place(shield, new T.Mesh(rim, brass));
+      place(shield, new T.Mesh(new T.ShapeGeometry(outline), cloth), 0, 0, 0.12, 0.93);
+      const crown = new T.Shape();
+      crown.moveTo(-0.57, 0.48);
+      for (const [x, y] of [[-0.28, 0.12], [0, 0.59], [0.28, 0.12], [0.57, 0.48],
+        [0.42, -0.18], [-0.42, -0.18]]) crown.lineTo(x, y);
+      crown.closePath();
+      place(shield, new T.Mesh(new T.ShapeGeometry(crown), brass), 0, 0, 0.14);
+      place(shield, new T.Mesh(new T.BoxGeometry(0.84, 0.08, 0.04), brass), 0, -0.3, 0.17);
+    }
+    if (SECTION_ORDER[i] === 'developers') {
+      skyChart(props);
+      developers.forEach((_, j) => {
+        const seal = icon(j, (j - 1) * 1.96, j === 1 ? 2.26 : 1.58, 0);
+        crest(seal, j, brass, aura);
+        shadow(props, seal.position.x, 0, 0, 1.55);
+      });
     }
     if (SECTION_ORDER[i] === 'owl-tower') {
       FACULTY_PORTRAITS.forEach((person, j) => {
@@ -544,7 +539,7 @@ export function castle(textures: T.Texture[], assets: Assets) {
         }
       });
     }
-    if (SECTION_ORDER[i] === 'register') {
+    if (SECTION_ORDER[i] === 'register' || SECTION_ORDER[i] === 'contact') {
       tables(1, 0, 1.6);
       const letter = icon(0, 1, 1.65, 0);
       // Match the physical invitation, including the irregular flap and wax seal.

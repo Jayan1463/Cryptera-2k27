@@ -1,4 +1,6 @@
-import { passes } from '../data/programme';
+import { Sun, MoonStar, Leaf } from 'lucide-react';
+import { tour } from '../data/tour';
+import { passes, developers, pending, sponsors, registration, soon } from '../data/programme';
 import { goldenDust } from './flight';
 import { Countdown } from '../components/AcademyExtras';
 import { createGoldenOrbRig } from '../wizard/wizardRigBuilder';
@@ -14,7 +16,7 @@ import {
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { TourMotion, floorAt } from './tourMotion';
+import { TourMotion, floorAt, dustFormed } from './tourMotion';
 import { mentor } from './guide';
 import { type RoomItem, castle, models, names, items, accents, labels } from './rooms';
 import { pitch, rise } from './stone';
@@ -43,7 +45,7 @@ type Props = {
   phone: boolean;
   index: number;
   go: (id: SectionId) => void;
-  read: (passIndex?: number) => void;
+  read: (itemIndex?: number) => void;
   open: (e: RoomItem) => void;
   quality: string;
   adapt?: (quality: string) => void;
@@ -76,20 +78,23 @@ type SceneProps = Props & {
   skip: number;
 };
 const art = matchMedia('(max-width: 970px)').matches ? '/phone/' : '/';
-const modelUrls = models.map((name) => '/world/' + name + '.glb');
+// Pin the asset family on entry so rotation cannot redownload the scene.
+const worldPath = art + 'world/';
+const modelUrls = models.map((name) => worldPath + name + '.glb');
 const configureModels = (loader: GLTFLoader) => loader.setMeshoptDecoder(MeshoptDecoder);
 const textures = ['stone-diff', 'stone-nor_gl', 'floor-diff', 'floor-nor_gl']
-  .map((n) => '/world/' + n + '.webp')
+  .map((n) => worldPath + n + '.webp')
   .concat(art + 'vellum.webp', '/binding.webp', art + 'invitation.webp');
 // Start both batches together. Otherwise the texture hook suspends before
 // the model loader can start a single download.
 useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(GLTFLoader, modelUrls, configureModels);
-function canScrollList(target: EventTarget | null, delta: number) {
-  const list = target instanceof Element && target.closest('.arena-events');
-  if (!list) return false;
-  return delta > 0 ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 1;
-}
+const roomNotes: Partial<Record<SectionId, string>> = {
+  lab: 'Workshop details ' + pending.toLowerCase() + '.',
+  sponsors: sponsors.length ? sponsors.map(s => s.name).join(' · ') : pending,
+  contact: 'Reach the organising team for symposium enquiries.',
+  register: registration.enabled && registration.url ? 'Registration is open.' : soon,
+};
 
 function Chamber(p: SceneProps) {
   const { gl, camera, scene, size, invalidate } = useThree();
@@ -99,7 +104,7 @@ function Chamber(p: SceneProps) {
     const assets = Object.fromEntries(
       models.map((name, i) => [name, files[i]]),
     );
-    const kit = castle(maps, assets);
+    const kit = castle(maps, assets, p.phone);
     const root = new T.Group();
     // Start mobile with just the visible room. Populate the sparse cache
     // between frames, or immediately if travel reaches a room first.
@@ -320,6 +325,17 @@ function Chamber(p: SceneProps) {
         const cover = ray.intersectObjects(r.covers, false)[0];
         if (cover) return cover.object.parent!.parent!.userData;
       }
+      // The wizard and floating candles can cross a crest on small screens.
+      // Ignore the large translucent halo when testing the engraved faces.
+      if (SECTION_ORDER[latest.current.index] === 'developers' && r.props.visible) {
+        const seal = ray.intersectObjects(r.icons, true)
+          .find(hit => !(hit.object instanceof T.Sprite));
+        if (seal) {
+          let node = seal.object;
+          while (node.parent && !node.userData.action) node = node.parent;
+          return node.userData;
+        }
+      }
       const hits = ray.intersectObjects([
         ...(orb.root.visible ? [orb.root] : []),
         r.props,
@@ -374,7 +390,9 @@ function Chamber(p: SceneProps) {
       if (j != null && items(p.index)[j]) p.select(j);
       const name =
         target?.action === 'item'
-          ? SECTION_ORDER[p.index] === 'pass'
+          ? SECTION_ORDER[p.index] === 'developers'
+            ? developers[j]?.name
+            : SECTION_ORDER[p.index] === 'pass'
             ? passes[j]?.name
             : items(p.index)[j]?.title || labels[p.index]
           : (
@@ -467,7 +485,7 @@ function Chamber(p: SceneProps) {
                 p.open(ev);
             }, 430);
           }
-        } else if (SECTION_ORDER[p.index] === 'pass') p.read(hit.j);
+        } else if (['pass', 'developers'].includes(SECTION_ORDER[p.index])) p.read(hit.j);
         else if (SECTION_ORDER[p.index] === 'owl-tower') p.portrait(hit.j);
         else p.read();
       }
@@ -593,8 +611,8 @@ function Chamber(p: SceneProps) {
     const base = floorAt(m.z - 1.65);
     const x = p.still ? 0 : m.playerX,
       y = p.still ? 0 : m.playerY;
-    const damp = (a: number, b: number) =>
-      p.still ? b : T.MathUtils.damp(a, b, 6, dt);
+    const damp = (a: number, b: number, rate = 6) =>
+      p.still ? b : T.MathUtils.damp(a, b, rate, dt);
     const k = keys.current;
     const stride = dt * 3.2,
       forward = +k.has('KeyW') - +k.has('KeyS'),
@@ -630,14 +648,19 @@ function Chamber(p: SceneProps) {
       base + 1.65 + 0.19 * lift,
       m.z - m.forward,
     );
+    // Lift already eases the turn. Follow it closely so the camera has
+    // settled by the time the boots start to reform, especially on phones.
+    const cameraRate = m.dust > 0 ? 16 : 6;
     camera.rotation.order = 'YXZ';
     camera.rotation.y = damp(
       camera.rotation.y,
       rest * ((p.roaming ? 0 : yaw) - m.look - x * 0.045),
+      cameraRate,
     );
     camera.rotation.x = damp(
       camera.rotation.x,
       rest * (tilt + m.pitch - y * 0.04) + lift * 0.07,
+      cameraRate,
     );
     stage.ensureRoom(bay);
     if (local < -3 && bay + 1 < names.length) stage.ensureRoom(bay + 1);
@@ -657,13 +680,11 @@ function Chamber(p: SceneProps) {
       r.props.visible = fixedStacks || (offset > -2 && (p.phone || lift < 0.96));
 
       r.props.scale.setScalar(narrow ? 0.72 : 1);
-      r.props.position.x = narrow
-        ? SECTION_ORDER[i] === 'oracle' || SECTION_ORDER[i] === 'register'
-          ? -0.73
-          : -0.09
-        : SECTION_ORDER[i] === 'oracle' || SECTION_ORDER[i] === 'register'
-          ? -0.55
-          : 0;
+      const seals = SECTION_ORDER[i] === 'developers';
+      const desk = SECTION_ORDER[i] === 'register' || SECTION_ORDER[i] === 'contact';
+      r.props.position.x = seals ? (narrow ? 0 : 0.45)
+        : desk ? (narrow ? -0.73 : -0.55) : (narrow ? -0.09 : 0);
+      if (seals && narrow) r.props.scale.setScalar(Math.min(.72, aspect * 1.38));
       const clearance = T.MathUtils.smoothstep(5.2 - offset, 0.1, 4);
       r.props.position.y = fixedStacks
         ? 0
@@ -722,24 +743,29 @@ function Chamber(p: SceneProps) {
             delete o.userData.cover;
           }
         }
-        if (SECTION_ORDER[i] !== 'arena') {
-          o.userData.start ??= o.position.y;
-          o.position.y =
-            o.userData.start +
-            (narrow ? (SECTION_ORDER[i] === 'pass' ? 0.32 : 0.65) : 0) -
-            (fixedStacks ? 5 * clearance : 0) +
-            Math.sin(t * 1.6 + j) * 0.075;
-        }
-        o.rotation.y =
-          SECTION_ORDER[i] === 'arena' ? t * 0.085 : Math.sin(t * 0.56 + j) * 0.11 - j * 0.06 - 0.04;
+        o.userData.start ??= o.position.y;
+        o.position.y =
+          o.userData.start +
+          (narrow ? (SECTION_ORDER[i] === 'pass' ? 0.32 : 0.65) : 0) -
+          (fixedStacks ? 5 * clearance : 0) +
+          Math.sin(t * 1.6 + j) * 0.075;
+        o.rotation.y = Math.sin(t * 0.56 + j) * 0.11 - j * 0.06 - 0.04;
         o.position.z = damp(
           o.position.z,
           (i === 1 ? 0 : -0.35) + (m.hover === j ? 0.5 : 0),
         );
-        if (SECTION_ORDER[i] === 'oracle')
-          o.children.forEach((r, k) => {
-            if (k < 6) r.rotation.y = t * (0.26 + k * 0.068);
-          });
+        if (seals) {
+          const dial = o.getObjectByName('dial')!;
+          dial.rotation.z = (j === 1 ? -1 : 1) * t * .14;
+          o.rotation.y = -.12 + (1-j)*.19 + Math.sin(t*.62+j)*.095;
+          o.rotation.x = narrow ? -.24 : -.06;
+          if (narrow) {
+            // Keep the raised moon below the fixed header on short phones.
+            o.position.y -= .42 + (j === 1 && size.height < 660 ? .44 : 0);
+          }
+          if (!p.still && o.userData.pulse == null)
+            o.scale.setScalar(damp(o.scale.x, m.hover === j ? 1.09 : 1));
+        }
       });
     });
     // Keep lettering at device resolution even when the scene is downsampled.
@@ -806,7 +832,7 @@ function Chamber(p: SceneProps) {
     orb.root.visible =
       !m.travel &&
       t - m.caught > 3.9 &&
-      (p.roaming || SECTION_ORDER[p.index] === 'oracle' || t - m.caught < 15);
+      (p.roaming || t - m.caught < 15);
     orb.root.position.set(
       0.8 + 1.24 * Math.sin(t * 0.86),
       base + 2.58 + 0.43 * Math.cos(t * 1.24),
@@ -839,11 +865,11 @@ function Chamber(p: SceneProps) {
       narrow,
       m.shimmer * 2,
     );
-    actor.visible = actor.visible && m.dust < 0.87;
-    feet.visible = actor.visible && m.dust < 0.7;
+    actor.visible = actor.visible && m.dust < dustFormed;
+    feet.visible = actor.visible;
     if (actor.visible) {
       feet.scale.setScalar(
-        actor.scale.x * (1 - T.MathUtils.smoothstep(m.dust, 0, 0.7)),
+        actor.scale.x * (1 - T.MathUtils.smoothstep(m.dust, 0.35, dustFormed)),
       );
       feet.position.copy(actor.position);
 
@@ -939,7 +965,6 @@ export default function World(p: Props) {
     function wheel(e: WheelEvent) {
       if (
         p.paused ||
-        canScrollList(e.target, e.deltaY) ||
         document.querySelector('dialog[open],[role=dialog]') ||
         e.ctrlKey ||
         !e.deltaY
@@ -992,7 +1017,7 @@ export default function World(p: Props) {
         const panel = target.closest('.inscription');
         const scrolling = panel && panel.scrollHeight > panel.clientHeight &&
           getComputedStyle(panel).overflowY === 'auto';
-        swipe.current = e.touches.length === 1 && !scrolling && !target.closest('dialog,.arena-events')
+        swipe.current = e.touches.length === 1 && !scrolling && !target.closest('dialog')
           ? { x: touch.clientX, y: touch.clientY } : null;
       }}
       onTouchCancel={() => { swipe.current = null; }}
@@ -1154,6 +1179,7 @@ export default function World(p: Props) {
       </div>
       <button
         className="roam"
+        aria-label={roaming ? 'Return to view' : 'Look around'}
         aria-pressed={roaming}
         onClick={() => {
           roam(!roaming);
@@ -1161,11 +1187,11 @@ export default function World(p: Props) {
         }}
       >
         <Move size={16} />
-        {roaming ? 'Return to view' : 'Look around'}
+        <span>{roaming ? 'Return to view' : 'Look around'}</span>
       </button>
       {roaming && (
         <p className="walkhelp">
-          Drag to look · WASD to walk · Scroll or swipe to travel
+          {p.phone ? 'Drag to look · Swipe up or down to travel' : 'Drag to look · WASD to walk · Scroll or swipe to travel'}
         </p>
       )}
       <div
@@ -1176,19 +1202,7 @@ export default function World(p: Props) {
         <div className="rubric">
           <span />
           {i
-            ? 'Chapter 0' +
-              i +
-              ' · ' +
-              [
-                '',
-                'Events',
-                'Admission',
-                'Competitions',
-                'Workshops',
-                'Event finder',
-                'Office bearers',
-                'Registration',
-              ][i]
+            ? 'Chapter 0' + i + (tour[i].title === tour[i].nav ? '' : ' · ' + tour[i].nav)
             : 'National Level Technical Symposium'}
         </div>
         <h1
@@ -1211,6 +1225,23 @@ export default function World(p: Props) {
             </button>
           </>
         )}
+        {SECTION_ORDER[i] === 'developers' && (
+          <div className="crest-directory">
+            {developers.map((person, index) => {
+              const Symbol = [Sun, MoonStar, Leaf][index];
+              return (
+                <button key={person.name} onClick={() => p.read(index)}>
+                  <Symbol size={21} aria-hidden="true" />
+                  {person.name}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {roomNotes[SECTION_ORDER[i]] && (
+          <p className="room-note">{roomNotes[SECTION_ORDER[i]]}</p>
+        )}
         {SECTION_ORDER[i] === 'pass' && (
           <div className="pass-options">
             {passes.map((pass, index) => (
@@ -1222,7 +1253,7 @@ export default function World(p: Props) {
           </div>
         )}
         {entries.length > 0 && (
-          <div className={SECTION_ORDER[i] === 'arena' ? 'tomes arena-events' : 'tomes'}>
+          <div className="tomes volumes">
             {entries.map((e, j) => (
               <button
                 key={e.id}
@@ -1230,7 +1261,7 @@ export default function World(p: Props) {
                 onPointerEnter={() => select(j)}
                 onClick={() => p.open(e)}
               >
-                {e.title}
+                <span>{e.title}</span>
                 {i === 1 && <small>{e.code}</small>}
               </button>
             ))}
@@ -1275,7 +1306,7 @@ export default function World(p: Props) {
           </button>
         ))}
       </div>
-      <div className="deck">
+      <div className="deck" data-travelling={travel || undefined}>
         <div>
           <button
             disabled={i === 0}

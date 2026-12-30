@@ -114,7 +114,7 @@ export function standard(flag: string) {
     }
   });
 }
-function relief() {
+function relief(segments: number) {
   const points = [
     [0, 0.66],
     [0.12, 0.66],
@@ -140,13 +140,14 @@ function relief() {
   ];
   return new T.LatheGeometry(
     points.map(([y, r]) => new T.Vector2(r, y)),
-    16,
+    segments,
   );
 }
-export function structure() {
+export function structure(phone = false) {
   const batches: Record<string, T.BufferGeometry[]> = {};
   // Each bay needs its own transformed vertices, but the profiles are identical.
-  const pier = relief();
+  // Keep every arch and column, with fewer subdivisions on small screens.
+  const pier = relief(phone ? 10 : 16);
   const ribs = new Map<string, T.TubeGeometry>();
   const copyProfile = (profile: T.BufferGeometry) =>
     new T.BufferGeometry().copy(profile);
@@ -229,7 +230,7 @@ export function structure() {
           new T.Vector3(s * width * 0.56, height * 0.8, 0),
           new T.Vector3(0, height, 0),
         );
-        tube = new T.TubeGeometry(curve, 18, r, 8);
+        tube = new T.TubeGeometry(curve, phone ? 10 : 18, r, phone ? 6 : 8);
         ribs.set(key, tube);
       }
       emit(material, copyProfile(tube), x, y, z, turn, true);
@@ -248,7 +249,7 @@ export function structure() {
       for (const h of [0.64, 5.46, 6.1])
         emit(
           'gold',
-          new T.TorusGeometry(h === 6.1 ? 0.72 : 0.49, 0.038, 6, 24).rotateX(
+          new T.TorusGeometry(h === 6.1 ? 0.72 : 0.49, 0.038, 6, phone ? 16 : 24).rotateX(
             Math.PI / 2,
           ),
           s * 5,
@@ -310,7 +311,7 @@ export function structure() {
   for (const r of [0.42, 0.54, 2.19, 2.54, 2.68, 2.83])
     emit(
       r === 2.68 ? 'rock' : 'gold',
-      new T.TorusGeometry(r, r === 2.68 ? 0.18 : 0.045, 8, 72),
+      new T.TorusGeometry(r, r === 2.68 ? 0.18 : 0.045, 8, phone ? 48 : 72),
       0,
       8.83,
       -11.48,
@@ -319,13 +320,13 @@ export function structure() {
     const a = (i * Math.PI) / 8;
     emit(
       'rock',
-      new T.TorusGeometry(0.41, 0.048, 6, 24),
+      new T.TorusGeometry(0.41, 0.048, 6, phone ? 16 : 24),
       1.85 * Math.cos(a),
       8.83 + 1.85 * Math.sin(a),
       -11.42,
     );
   }
-  const flag = new T.PlaneGeometry(1.58, 4.35, 32, 12);
+  const flag = new T.PlaneGeometry(1.58, 4.35, 32, phone ? 6 : 12);
   const pos = flag.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);

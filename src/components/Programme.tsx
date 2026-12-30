@@ -30,6 +30,7 @@ import {
   type Profile,
   type GuideEvent,
 } from '../data/programme';
+import { SECTION_ORDER, type TourId } from '../data/tour';
 import type { SectionId } from '../data/symposiumData';
 import { MemberPortrait, MemberDetails } from './MemberProfile';
 import './programme.css';
@@ -375,15 +376,17 @@ function Sealed({ kind }: { kind: 'lab' | 'register' | 'sponsors' }) {
   );
 }
 export function Programme({
+  developer,
   initialVolume,
   room,
   open,
 }: {
+  developer: number | null;
   initialVolume: Volume | null;
   room: SectionId | 'all' | null;
   open: Open;
 }) {
-  const pages: Partial<Record<SectionId, [string, ReactNode]>> = {
+  const pages: Record<Exclude<TourId, 'great-hall'>, [string, ReactNode]> = {
     library: [
       'Events',
       <Library
@@ -424,28 +427,29 @@ export function Programme({
         <OfficeGrid members={heads.slice(2)} />
       </>,
     ],
-    developers: ['The Architects Behind CRYPTERA', <DeveloperProfiles />],
+    developers: ['The Architects Behind CRYPTERA', <DeveloperProfiles key={developer ?? 'all'} initial={developer} />],
     register: ['Register', <Sealed kind="register" />],
   };
   return (
     <>
-      {Object.entries(pages).map(
-        ([id, [title, content]]) =>
-          (room === 'all' || room === id) && (
-            <section
-              id={id}
-              key={id}
-              className="chapter"
-              aria-labelledby={id + '-heading'}
-            >
-              <div className="chapter-inner">
-                {id === 'library' && <small>{eventDates}</small>}
-                <h2 id={id + '-heading'}>{title}</h2>
-                {content}
-              </div>
-            </section>
-          ),
-      )}
+      {SECTION_ORDER.map(id => {
+        if (id === 'great-hall' || (room !== 'all' && room !== id)) return null;
+        const [title, content] = pages[id];
+        return (
+          <section
+            id={id}
+            key={id}
+            className="chapter"
+            aria-labelledby={id + '-heading'}
+          >
+            <div className="chapter-inner">
+              {id === 'library' && <small>{eventDates}</small>}
+              <h2 id={id + '-heading'}>{title}</h2>
+              {content}
+            </div>
+          </section>
+        );
+      })}
     </>
   );
 }

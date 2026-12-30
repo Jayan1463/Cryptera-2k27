@@ -1,3 +1,4 @@
+import { tour } from '../data/tour';
 import {
   Euler,
   MathUtils as M,
@@ -17,18 +18,13 @@ type State =
   | 'INTERACTING'
   | 'SETTLING';
 
-// Local x,z landing marks in front of each exhibit. The tabletop and
-// rotating rings need more clearance than the books and the portraits.
-const marks = [
-  [1.04, 2.95],
-  [1.36, 1.86],
-  [1.45, 2.05],
-  [1.32, 2.16],
-  [1.28, 2.04],
-  [1.37, 2.12],
-  [1.33, 1.86],
-  [1.35, 2.1],
-];
+// The mesh has become a complete particle silhouette at this phase.
+// Only the remaining part of the transition moves it off its mark.
+export const dustFormed = 0.62;
+const dissolveSeconds = 1.05;
+const reformSeconds = 1.15;
+const cruiseSeconds = 1.05;
+const marks = tour.map((room) => room.landing);
 const { lerp, smoothstep: smooth, clamp } = M;
 export function floorAt(z: number) {
   const room = clamp(Math.floor((12 - z) / pitch), 0, marks.length - 1);
@@ -108,7 +104,10 @@ export class TourMotion {
         ? 0
         : this.intro
           ? 1.2
-          : 2.5 - 0.62 * this.startDust + Math.min(1.75, 0.34 * (gap - 1));
+          : dissolveSeconds * (1 - this.startDust) +
+            cruiseSeconds +
+            reformSeconds +
+            Math.min(1.75, 0.34 * (gap - 1));
     this.phase = 0;
     this.state = 'TURNING';
   }
@@ -127,15 +126,18 @@ export class TourMotion {
         : 1);
     const seconds = u * this.duration,
       remaining = this.duration - seconds;
-    const prepare = 0.62 * (1 - this.startDust);
+    const prepare = dissolveSeconds * (1 - this.startDust);
     const path = !this.travel
       ? 1
       : this.intro
         ? u
-        : M.smootherstep(
-            seconds,
-            Math.max(0, prepare - 0.18),
-            this.duration - 0.45,
+        : Math.min(
+            1,
+            M.smootherstep(
+              seconds,
+              Math.max(0, prepare - 0.24),
+              this.duration - reformSeconds + 0.25,
+            ),
           );
     this.home = lerp(this.startHome, i === 0 ? 1 : 0, path);
     // Retargeting resumes at the current degree of dissolution. Never
@@ -143,17 +145,23 @@ export class TourMotion {
     this.dust =
       this.intro || !this.travel
         ? 0
-        : Math.min(1, this.startDust + seconds / 0.62, remaining / 0.7);
-    const air = (this.lift = smooth(this.dust, 0.12, 1));
+        : Math.min(
+            1,
+            this.startDust + seconds / dissolveSeconds,
+            remaining / reformSeconds,
+          );
+    const air = (this.lift = smooth(this.dust, dustFormed, 1));
     if (this.dust > 0)
       this.flow += dt * (marks[i][1] - i * pitch > this.start.z ? -1 : 1);
-    this.compression = Math.sin(Math.PI * smooth(this.dust, 0, 0.72)) ** 2;
+    this.compression =
+      0.25 * Math.sin(Math.PI * smooth(this.dust, 0, dustFormed)) ** 2;
     const depart = smooth(
         seconds,
-        Math.max(0, prepare - 0.3),
+        Math.max(0, prepare - dissolveSeconds * (1 - dustFormed)),
         Math.max(0.27, prepare + 0.12),
       ),
-      land = 1 - smooth(remaining, 0.34, 0.8);
+      land =
+        1 - smooth(remaining, reformSeconds * dustFormed, reformSeconds + 0.12);
     const [x, z] = marks[i],
       endZ = z - i * pitch;
     this.z = lerp(
@@ -203,8 +211,7 @@ export class TourMotion {
             : this.up
               ? 'MOVING_UP'
               : 'MOVING_DOWN';
-    } else if (this.gesture !== 'idle' && this.elapsed >= 3.2)
-      this.act('idle');
+    } else if (this.gesture !== 'idle' && this.elapsed >= 3.2) this.act('idle');
     // Keep the chest towards the visitor through the reveal.
     const yaw =
       this.gesture === 'wave' || this.gesture === 'beckon' ? -0.055 : -0.21;

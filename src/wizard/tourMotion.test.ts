@@ -1,7 +1,8 @@
+import { tour as rooms } from '../data/tour';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Object3D } from 'three';
-import { TourMotion, floorAt } from '../world/tourMotion';
+import { TourMotion, floorAt, dustFormed } from '../world/tourMotion';
 import { rise } from '../world/stone';
 
 function tour(hz = 60) {
@@ -36,11 +37,11 @@ for (const hz of [30, 60, 120])
     'Room anchors, stair clearance and one-shot gestures at ' + hz + ' Hz',
     () => {
       const { m, go, frame } = tour(hz);
-      for (let i = 1; i <= 7; i++) {
+      for (let i = 1; i < rooms.length; i++) {
         go(i);
         assert.equal(m.state, 'IDLE');
       }
-      for (let i = 6; i >= 0; i--) {
+      for (let i = rooms.length - 2; i >= 0; i--) {
         go(i);
         assert.equal(m.pose, i ? 'beckon' : 'wave');
         for (let j = 0; j < hz * 4; j++) frame();
@@ -75,26 +76,46 @@ test('Reduced motion jumps directly to a stable grounded pose', () => {
   }
 });
 
-test('Dust forms only for a room change and clears before the arrival gesture', () => {
-  const { m, wizard, frame, go } = tour();
+test('Dust forms only for a room change', () => {
+  const { m, wizard, frame } = tour();
   m.go(0, wizard, false);
   frame();
   assert.equal(m.dust, 0);
+});
+
+test('The wizard remains grounded throughout both visible halves of the transition', () => {
+  const { m, wizard, frame, go } = tour();
   go(2);
   m.go(1, wizard, false);
   const mark = wizard.position.clone();
-  for (let i = 1; i <= 152; i++) {
+  let cruise = 0;
+  let rebuilding = false;
+  let grounded = 0;
+  const landing = wizard.position.clone();
+  while (m.travel) {
+    const previous = m.dust;
     frame();
-    if (i < 19) assert(wizard.position.equals(mark));
-    if (i >= 38 && i <= 107) assert.equal(m.dust, 1);
+    if (m.dust < previous) rebuilding = true;
+    if (m.dust === 1) cruise++;
     if (m.travel) assert(m.dust > 0 && m.gesture === 'idle');
+    if (m.dust >= dustFormed) continue;
+    assert.equal(m.lift, 0);
+    if (!rebuilding) assert(wizard.position.equals(mark));
+    else {
+      if (!grounded) landing.copy(wizard.position);
+      assert(wizard.position.equals(landing));
+      grounded++;
+    }
   }
+  assert(cruise >= 60);
+  assert(grounded >= 36);
+  assert(!landing.equals(mark));
   assert.equal(m.dust, 0);
   assert.equal(m.pose, 'beckon');
 });
 
 test('Reversing during dissolution, travel or reconstruction keeps the same dust and position', () => {
-  for (const frames of [14, 38, 78, 123, 139]) {
+  for (const frames of [14, 38, 52, 78, 123, 139, 162, 183]) {
     const { m, wizard, frame } = tour();
     m.go(1, wizard, false);
     for (let i = 0; i < frames; i++) frame();
