@@ -150,7 +150,6 @@ dialog.summons {
   left: 0;
   width: 100%;
   aspect-ratio: 1.75;
-  background: var(--vellum-art) center/100% 100% no-repeat;
   padding: 6% 8%;
   color: #692519;
   display: grid;
@@ -165,6 +164,8 @@ dialog.summons {
   animation: break-wax 0.65s forwards;
 }
 .unsealed .inside {
+  background: var(--vellum-art) center/100% 100% no-repeat,
+    radial-gradient(ellipse, #ffe7ad 30%, #c78e45 66%, transparent 71%);
   animation: unfold 1.85s 0.25s both;
 }
 .unsealed h1,
@@ -175,6 +176,9 @@ dialog.summons {
 }
 .unsealed .candlehall {
   animation: through 2.1s both;
+}
+.unsealed .embers {
+  display: none;
 }
 .summons.unsealed {
   animation: depart 2.1s both;
@@ -311,6 +315,8 @@ dialog.summons {
   overflow: visible;
   filter: drop-shadow(0 0 6px gold);
   animation: crack 0.3s both;
+  transform-origin: center;
+  will-change: clip-path, opacity;
 }
 @keyframes crack {
   from {

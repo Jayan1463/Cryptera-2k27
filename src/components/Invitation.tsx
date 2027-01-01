@@ -1,5 +1,6 @@
 import { paperPath } from '../world/delivery';
 import { useEffect, useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import { Volume2, VolumeX, ChevronRight } from 'lucide-react';
 import { preference, remember } from './Hall';
 import { academyAudio } from '../utils/audio';
@@ -10,6 +11,10 @@ export const sigilId =
   crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
 remember('sigil', sigilId);
 const seed = parseInt(sigilId, 16);
+function preparePaper() {
+  preload(paperPath + 'vellum.webp', { as: 'image', fetchPriority: 'high' });
+  preload(paperPath + 'invitation.webp', { as: 'image', fetchPriority: 'high' });
+}
 export function Sigil({ size = 48 }: { size?: number }) {
   const points = 5 + (seed % 5);
   const stars = Number(preference('stars', '0'));
@@ -69,6 +74,7 @@ export function Invitation({
     const el = dialog.current!;
     el.showModal();
     el.focus({ preventScroll: true });
+    preparePaper();
     const assets = new Set<string>();
     const observer =
       typeof PerformanceObserver !== 'undefined' &&
@@ -86,9 +92,13 @@ export function Invitation({
   useEffect(() => {
     if (!opening) return;
     const flip = setTimeout(() => academyAudio.playParchmentFlip(), 340);
+    // Let the wax crack paint before starting the WebGL bundle and asset
+    // downloads, which would otherwise compete with the opening animation.
+    const castle = setTimeout(prepare, still ? 0 : 420);
     const done = setTimeout(finish, still ? 0 : 2100);
     return () => {
       clearTimeout(flip);
+      clearTimeout(castle);
       clearTimeout(done);
     };
   }, [opening, finish, still]);
@@ -104,7 +114,7 @@ export function Invitation({
     >
       <div className="candlehall" />
       <div className="embers" aria-hidden>
-        {Array.from({ length: 42 }, (_, i) => (
+        {Array.from({ length: 24 }, (_, i) => (
           <i
             key={i}
             style={{
@@ -146,9 +156,12 @@ export function Invitation({
           className="letter"
           aria-label="Break the seal"
           disabled={opening}
-          onPointerDown={prepare}
+          onPointerEnter={preparePaper}
+          onFocus={preparePaper}
+          onPointerDown={() => {
+            preparePaper();
+          }}
           onClick={() => {
-            prepare();
             sound(music);
             academyAudio.unseal();
             open(true);
@@ -213,8 +226,9 @@ export function Wand() {
     if (!matchMedia('(any-pointer: fine)').matches || !Element.prototype.animate)
       return;
     let previous: PointerEvent | undefined;
+    const pool: HTMLElement[] = [];
     const spark = (host: Element, x: number, y: number) => {
-      const star = document.createElement('i');
+      const star = pool.pop() ?? document.createElement('i');
       star.className = 'wand-spark';
       star.style.left = x + 'px';
       star.style.top = y + 'px';
@@ -228,10 +242,17 @@ export function Wand() {
           },
         ],
         520,
-      ).onfinish = () => star.remove();
+      ).onfinish = () => {
+        star.remove();
+        if (pool.length < 64) pool.push(star);
+      };
     };
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+    let frame = 0;
+    let latest: PointerEvent;
+    const draw = () => {
+      frame = 0;
+      const e = latest;
+      if (e.target instanceof Element && e.target.closest('.summons.unsealed')) return;
       const from = previous && e.timeStamp - previous.timeStamp < 120 ? previous : e;
       const dx = e.clientX - from.clientX;
       const dy = e.clientY - from.clientY;
@@ -244,8 +265,16 @@ export function Wand() {
       for (let i = 0; i < count; i++)
         spark(host, e.clientX - dx * i / count, e.clientY - dy * i / count);
     };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      latest = e;
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
     window.addEventListener('pointermove', move, true);
-    return () => window.removeEventListener('pointermove', move, true);
+    return () => {
+      window.removeEventListener('pointermove', move, true);
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return null;
 }

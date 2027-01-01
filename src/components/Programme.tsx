@@ -386,6 +386,7 @@ export function Programme({
   room: SectionId | 'all' | null;
   open: Open;
 }) {
+  if (!room) return null;
   const pages: Record<Exclude<TourId, 'great-hall'>, [string, ReactNode]> = {
     library: [
       'Events',

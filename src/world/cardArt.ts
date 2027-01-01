@@ -1,126 +1,143 @@
-// Silhouettes in the coordinates of the three original square portraits.
-// Keep the source photographs intact and clip only the in-room card artwork.
-const outlines = [
-  'M-2 394 Q17 370 69 350 Q79 337 102 333 L120 303 Q123 297 132 294 L130 273 Q115 263 112 244 Q87 219 92 193 Q76 159 91 111 Q105 69 144 67 Q197 38 239 66 Q276 89 269 123 L271 166 L283 169 L278 207 L270 212 Q271 277 248 284 L275 322 Q334 338 379 366 Q405 386 421 426 H-2Z M272 187 L278 175 L275 202 L270 207Z',
-  'M-2 331 Q9 273 31 262 L57 242 L71 231 L104 210 L119 190 Q104 183 104 161 L95 108 Q88 68 116 52 Q140 19 187 33 Q239 40 236 82 L230 101 L231 120 L224 130 Q224 184 200 194 L199 211 L216 222 Q267 230 268 296 L272 335 H-2Z',
-  'M8 215 L18 174 Q23 144 48 132 L76 117 L86 116 L83 103 L80 94 L82 82 L73 78 L68 64 L78 62 L84 45 L91 30 Q120 20 137 35 Q149 46 145 70 L154 104 L138 106 L139 113 Q159 111 162 132 Q191 140 194 166 L202 215Z',
-];
-const palettes = [
-  ['#520e38', '#ff6327', '#ffdd76', '#a12725', '#540f2b'],
-  ['#080d40', '#2456c9', '#8beeff', '#283b87', '#090e3e'],
-  ['#032e34', '#008a72', '#b7ffd4', '#0b6550', '#042832'],
-];
-const sparkle = 'M0 -1Q.1 -.1 1 0Q.1 .1 0 1Q-.1 .1 -1 0Q-.1 -.1 0 -1Z';
+// Shared by the tour texture and the programme. The extra space beyond the
+// 500px shield is transparent so the sparks can extend past the gold edge.
+export const cardWidth = 700;
+export const cardHeight = 900;
 
-export function cardScene(
-  c: CanvasRenderingContext2D,
-  index: number,
-  photo: HTMLImageElement,
-) {
-  const [night, mid, light, far, near] = palettes[index];
-  const sky = c.createRadialGradient(406, 235, 25, 406, 235, 397);
-  sky.addColorStop(0, light);
-  sky.addColorStop(0.48, mid);
-  sky.addColorStop(1, night);
-  c.fillStyle = sky;
-  c.fillRect(0, 0, 560, 560);
-  // The same seed keeps the painted sky stable across visits.
-  let seed = 517 + index;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  if (index === 2) {
-    for (let i = 0; i < 22; i++) {
-      const x = random() * 580;
-      c.fillStyle = i % 3 ? '#002b3852' : '#021c317a';
-      c.fill(
-        new Path2D(
-          `M${x} 0l-6 158 -55 109 55 -81 4 185h20l-12 -240 56 -95 -57 71 7 -107Z`,
-        ),
-      );
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = 350 + 206 * random();
-      c.fillStyle = '#c8ffb02e';
-      c.fill(new Path2D(`M${x} 0l-270 460 65 0 217 -460Z`));
-    }
-  } else {
-    c.save();
-    c.translate(423, 173);
-    c.fillStyle = '#fffad4';
-    c.shadowColor = light;
-    c.shadowBlur = 28;
-    c.beginPath();
-    if (index === 1) {
-      c.arc(0, 0, 72, 0.34, 4.55);
-      c.arc(30, -25, 62, 3.98, 0.91, true);
-    } else c.arc(0, 0, 72, 0, tau);
-    c.fill();
-    c.shadowBlur = 0;
-    c.strokeStyle = '#fffad697';
-    c.lineWidth = 2;
-    for (const r of [86, 92, 144]) {
-      c.beginPath();
-      c.arc(0, 0, r, 0, tau);
-      c.stroke();
-    }
-    if (!index) {
-      c.fillStyle = '#ffeca8ab';
-      for (let i = 0; i < 48; i++) {
-        c.rotate(tau / 48);
-        c.fill(new Path2D(i % 4 ? 'M-2 95L0 131L2 95Z' : 'M-5 95L0 193L5 95Z'));
-      }
-    }
-    c.restore();
-    // Broken ridgelines with illuminated rock faces.
-    for (let layer = 0; layer < 3; layer++) {
-      for (let x = -20; x < 670; x += 55 + random() * 60) {
-        const y = 239 + layer * 64 + random() * 101;
-        c.save();
-        c.translate(x, y);
-        c.fillStyle = [far, near, night][layer];
-        c.fill(
-          new Path2D(
-            'M-152 180L-72 64L-56 60L-32 20L-23 24L0 0L38 39L49 37L151 180Z',
-          ),
-        );
-        c.fillStyle = light + '64';
-        c.fill(new Path2D('M0 0L38 39L49 37L78 84L39 52L41 64L9 26L19 62Z'));
-        c.restore();
-      }
-    }
-  }
+const houses = [
+  { ink: '#27060c', enamel: '#941421', light: '#ff4543' },
+  { ink: '#071328', enamel: '#174887', light: '#479aff' },
+  { ink: '#041e11', enamel: '#096039', light: '#69ee83' },
+];
+
+const lion =
+  'M-23 -15L-35 -19L-29 -27L-20 -28L-14 -35L-5 -33L2 -38L4 -31Q22 -27 20 -9L12 -16L17 1L6 -5L4 5L16 15Q32 17 28 -6Q24 -22 37 -30L34 -21L43 -24Q45 -11 34 -11Q41 14 24 21L26 32L14 42L2 42L7 35L14 34L13 26L-2 21L-9 32L-24 36L-31 44L-43 42L-39 34L-31 33L-17 23L-18 14L-10 7L-17 3L-28 11L-40 7L-41 -2L-34 1L-31 -1L-28 4L-16 -7L-19 -13L-28 -11L-35 -14L-19 -17L-14 -22L-22 -21Z M-21 -25L-15 -25L-19 -23Z';
+const wing =
+  'M-5 10L-14 3Q-39 1 -45 -31L-27 -19L-36 -35Q-15 -26 -11 -8L-3 -3Z M-10 8L-24 20L-20 9L-35 12L-26 4L-41 1L-31 -3L-17 3Z';
+const serpent =
+  'M-30 -15C-27 -46 24 -46 24 -18C24 3 -17 3 -17 22C-17 44 28 32 20 14Q15 4 2 17Q15 -7 32 8C55 38 -20 62 -32 30C-46 -5 9 -6 9 -19Q8 -33 -13 -23L-8 -17L-18 -9L-31 -10L-36 -5L-34 -13L-43 -14Z M-23 -17L-18 -16L-21 -14Z';
+
+type Brush = CanvasRenderingContext2D;
+function crest(c: Brush, index: number) {
   c.save();
-  c.translate(16, 26);
-  const scale = 528 / photo.naturalWidth;
-  c.scale(scale, scale);
-  const outline = new Path2D(outlines[index]);
-  c.fillStyle = light;
-  c.shadowColor = light;
-  c.shadowBlur = 26;
-  c.fill(outline, 'evenodd');
-  c.shadowBlur = 0;
-  c.clip(outline, 'evenodd');
-  c.drawImage(photo, 0, 0);
-  c.restore();
-
-  const fleck = new Path2D(
-    index === 2
-      ? 'M-1 0Q0 -1.25 1 0Q0 1 -1 0'
-      : index
-        ? sparkle
-        : 'M-.3 0L0 -1L.3 0L0 1Z',
+  c.translate(350, 54);
+  c.scale(0.83, 0.74);
+  const gold = c.createLinearGradient(-35, -38, 39, 48);
+  gold.addColorStop(0, '#ffcf66');
+  gold.addColorStop(0.5, '#fff3bd');
+  gold.addColorStop(1, '#d69532');
+  const badge = new Path2D(
+    'M0 -62Q26 -50 57 -47L51 8Q48 47 0 71Q-48 47 -51 8L-57 -47Q-26 -50 0 -62Z',
   );
-  for (let i = 0; i < 100; i++) {
-    const x = random() * 560,
-      y = random() * 533;
-    if (x > 87 && x < 402 && y < 427) continue;
+  const enamel = c.createLinearGradient(0, -50, 20, 65);
+  enamel.addColorStop(0, houses[index].enamel);
+  enamel.addColorStop(1, houses[index].ink);
+  c.shadowColor = '#090308';
+  c.shadowBlur = 12;
+  c.shadowOffsetY = 8;
+  c.fillStyle = enamel;
+  c.fill(badge);
+  c.shadowColor = 'transparent';
+  c.lineWidth = 6;
+  c.strokeStyle = gold;
+  c.stroke(badge);
+  c.scale(0.89, 0.89);
+  c.lineWidth = 1.6;
+  c.stroke(badge);
+  c.fillStyle = gold;
+  if (index === 1) {
+    for (let i = 0; i < 2; i++) {
+      c.fill(new Path2D(wing));
+      c.scale(-1, 1);
+    }
+    c.fill(
+      new Path2D(
+        'M-15 -16Q-14 -27 0 -24L9 -27L4 -18L10 12L5 19L17 34L5 30L0 46L-5 30L-17 34L-5 19L-10 9L-5 -17Z',
+      ),
+    );
+  } else c.fill(new Path2D(index === 0 ? lion : serpent), 'evenodd');
+  c.restore();
+}
+
+export function drawCard(c: Brush, index: number, photo?: HTMLImageElement) {
+  const { ink, enamel, light } = houses[index];
+  c.clearRect(0, 0, cardWidth, cardHeight);
+  c.save();
+  const gold = c.createLinearGradient(90, 20, 563, 818);
+  [
+    '#855121',
+    '#fff29f',
+    '#b16929',
+    '#fee3a1',
+    '#ffce6b',
+    '#af682e',
+    '#fff7c2',
+    '#ae6727',
+    '#ffde8d',
+  ].forEach((color, i) => gold.addColorStop(i / 8, color));
+  const shield = new Path2D(
+    'M350 42Q223 52 140 129L99 146L107 184V719L100 738L111 777Q292 810 350 857Q408 810 589 777L600 738L593 719V184L601 146L560 129Q477 52 350 42Z',
+  );
+  const body = c.createRadialGradient(350, 470, 20, 350, 510, 375);
+  body.addColorStop(0, enamel);
+  body.addColorStop(.48, ink);
+  body.addColorStop(1, '#08080d');
+  c.fillStyle = body;
+  c.shadowColor = light;
+  c.shadowBlur = 30;
+  c.fill(shield);
+  c.strokeStyle = gold;
+  c.lineWidth = 11;
+  c.stroke(shield);
+  c.shadowBlur = 0;
+  c.strokeStyle = enamel;
+  c.lineWidth = 3;
+  c.stroke(shield);
+
+  if (photo) {
+    // Map the complete square source to the opening. Only the shape of the
+    // gold arch trims the corners, with no face crop or extra zoom.
     c.save();
-    c.translate(x, y);
-    c.rotate(index === 2 ? random() * 3 : index ? 0 : 0.5);
-    const size = (index === 2 ? 16 : 11) * random() ** 3 + 2;
-    c.scale(size, size);
-    c.fillStyle = i % 3 ? light : '#fff9d7';
-    c.fill(fleck);
+    c.clip(
+      new Path2D(
+        'M350 65Q230 77 151 146L124 161V479L157 510H543L576 479V161L549 146Q470 77 350 65Z',
+      ),
+    );
+    c.drawImage(photo, 124, 59, 452, 452);
     c.restore();
   }
+
+  c.strokeStyle = gold;
+  c.fillStyle = gold;
+  for (const side of [-1, 1]) {
+    c.save();
+    c.translate(350, 0);
+    c.scale(side, 1);
+    c.lineWidth = 3;
+    c.stroke(
+      new Path2D(
+        'M0 65Q120 77 199 146L226 161V479L193 510H0M226 479V709Q201 718 198 757Q87 777 0 828',
+      ),
+    );
+    c.lineWidth = 1.6;
+    c.stroke(
+      new Path2D(
+        'M0 54Q120 65 206 137L239 154V722L231 765Q87 793 0 840M226 450Q222 499 156 510',
+      ),
+    );
+    c.fill(
+      new Path2D(
+        'M246 149L218 163L226 211L230 166ZM237 689L222 727L166 767L232 747ZM0 804L6 813L0 821Z',
+      ),
+    );
+    c.restore();
+  }
+  c.fill(
+    new Path2D(
+      'M350 489L357 503L372 510L357 517L350 531L343 517L328 510L343 503Z',
+    ),
+  );
+  c.fillStyle = ink;
+  c.fill(new Path2D('M350 498L356 510L350 522L344 510Z'));
+  crest(c, index);
+  c.restore();
 }
-const tau = 2 * Math.PI;

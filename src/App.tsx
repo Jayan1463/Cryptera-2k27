@@ -26,14 +26,7 @@ import {
   type MascotContext,
 } from './wizard/mascotStateMachine';
 import { prepareCastle } from './world/delivery';
-import { OracleChamber } from './components/OracleChamber';
-import { AcademyMapModal } from './components/AcademyMapModal';
-import {
-  OwlNotification,
-  type NotificationMessage,
-} from './components/OwlNotification';
-import { MascotWhisperBubble } from './components/MascotWhisperBubble';
-import { PeekingCreature } from './components/MagicalSystems';
+import type { NotificationMessage } from './components/OwlNotification';
 import {
   STORAGE_KEY_BOOKMARKS,
   STORAGE_KEY_ORB_SCORE,
@@ -44,6 +37,20 @@ import type {
   SpellEffect,
 } from './utils/recommender';
 import { academyAudio } from './utils/audio';
+
+const features = () => import('./components/OptionalFeatures');
+const OracleChamber = lazy(async () => ({ default: (await features()).OracleChamber }));
+const AcademyMapModal = lazy(async () => ({ default: (await features()).AcademyMapModal }));
+const OwlNotification = lazy(async () => ({ default: (await features()).OwlNotification }));
+const MascotWhisperBubble = lazy(async () => ({ default: (await features()).MascotWhisperBubble }));
+const PeekingCreature = lazy(async () => ({ default: (await features()).PeekingCreature }));
+
+// Keep visited forms and dialogs mounted for saved answers and exit animations.
+function AfterFirstUse({ active, children }: { active: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(active);
+  if (!visited && active) setVisited(true);
+  return visited || active ? <Suspense fallback={null}>{children}</Suspense> : null;
+}
 
 const World = lazy(() => {
   if (!prepareCastle()) return Promise.resolve({ default: UnsupportedCastle });
@@ -117,6 +124,7 @@ export default function App() {
   // Download and render the castle during the unseal animation. Visitors
   // heading straight to the accessible programme never need the 3D bundle.
   const [entering, setEntering] = useState(false);
+  const beginEntering = useCallback(() => setEntering(true), []);
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
   const [quality, setQuality] = useState(() => preference('quality', 'Auto'));
   const initialTier = () => {
@@ -331,9 +339,18 @@ export default function App() {
       }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    let frame = 0;
+    const scheduleScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        handleScroll();
+      });
+    };
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', scheduleScroll);
+      cancelAnimationFrame(frame);
     };
   }, [gatesOpen, syncMascotUi, inCastle]);
 
@@ -715,7 +732,7 @@ export default function App() {
     >
       {!gatesOpen && (
         <Invitation
-          prepare={() => setEntering(true)}
+          prepare={beginEntering}
           finish={finish}
           still={reducedMotion}
           ready={lit || !webglReady}
@@ -816,6 +833,7 @@ export default function App() {
         </button>
       )}
 
+      <AfterFirstUse active={entering || gatesOpen}>
       <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
         <Portrait index={portrait} close={() => setPortrait(null)} />
         <SkyNav
@@ -944,12 +962,14 @@ export default function App() {
           />
 
           {/* Optional event finder, accessed from the menu. */}
-          <OracleChamber
-            bookmarks={bookmarks}
-            onCastSpell={handleCastSpell}
-            onSorted={handleSorted}
-            onOpenEvent={handleOpenEvent}
-          />
+          <AfterFirstUse active={!inCastle || (panel && destination === 'oracle')}>
+            <OracleChamber
+              bookmarks={bookmarks}
+              onCastSpell={handleCastSpell}
+              onSorted={handleSorted}
+              onOpenEvent={handleOpenEvent}
+            />
+          </AfterFirstUse>
         </main>
 
         <footer
@@ -971,6 +991,7 @@ export default function App() {
           </div>
         </footer>
 
+        <Suspense fallback={null}>
         {!inCastle &&
           gatesOpen &&
           !reducedMotion &&
@@ -1004,6 +1025,8 @@ export default function App() {
             />
           )}
 
+        </Suspense>
+
         {/* Modals & Notifications */}
         {openEvent && (
           <EventDetails
@@ -1016,12 +1039,12 @@ export default function App() {
             }}
           />
         )}
-        <AcademyMapModal
-          open={mapOpen}
-          onClose={() => setMapOpen(false)}
-        />
-        <OwlNotification notice={notice} onDismiss={() => setNotice(null)} />
+        <AfterFirstUse active={mapOpen || !!notice}>
+          <AcademyMapModal open={mapOpen} onClose={() => setMapOpen(false)} />
+          <OwlNotification notice={notice} onDismiss={() => setNotice(null)} />
+        </AfterFirstUse>
       </MotionConfig>
+      </AfterFirstUse>
     </div>
   );
 }
