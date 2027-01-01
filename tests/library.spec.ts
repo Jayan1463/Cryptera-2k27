@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('clicking outside each panel returns to the castle', async ({ page }) => {
+test('panel backdrops and the full-width Pass return button lead back to the castle', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('cit:quality', 'Low'));
@@ -22,8 +22,14 @@ test('clicking outside each panel returns to the castle', async ({ page }) => {
     'Register',
   ]) {
     await page.locator('.sky').getByText(name, { exact: true }).click();
+    if (name === 'Developers') await page.locator('.commands .begin').click();
     await expect(page.locator('main')).toBeVisible();
-    await page.mouse.click(40, 400);
+    if (name === 'Pass') {
+      await expect(page.locator('main[data-room="pass"]')).toBeVisible();
+      await page.locator('.backworld').click();
+    } else {
+      await page.mouse.click(40, 400);
+    }
     await expect(page.locator('main')).toBeHidden();
   }
 });
@@ -100,6 +106,20 @@ test('Navbar Home skips wizard travel from every section while scrolling and Exp
     'Register',
   ]) {
     await page.locator('.sky').getByText(name, { exact: true }).click();
+    if (name === 'Developers') {
+      await expect(page.locator('main')).toBeHidden();
+      await expect(page.locator('.directions')).toContainText('Skip travel');
+      await page.locator('.inscription:not(.moving)').waitFor({ timeout: 30000 });
+      await expect(page.locator('.crest-directory button')).toHaveCount(3);
+      await page.locator('.crest-directory button').first().click();
+      const cards = page.locator('#developers .architect');
+      await expect(cards).toHaveCount(1);
+      await expect(cards.locator('h3')).toHaveText('Sri Shankar N');
+      await cards.first().hover();
+      expect(await page.locator('#developers').evaluate(el =>
+        el.getAnimations({ subtree: true }).map(a => a.id)
+      )).toEqual([]);
+    }
     await expect(page.locator('main[data-room]')).toBeVisible();
     await nav.getByText('Home', { exact: true }).click();
     await expect(page.locator('main')).toBeHidden();

@@ -1,7 +1,8 @@
+import { portraitWidth } from './celestial';
 import { Sun, MoonStar, Leaf } from 'lucide-react';
 import { tour } from '../data/tour';
 import { passes, developers, pending, sponsors, registration, soon } from '../data/programme';
-import { goldenDust } from './flight';
+import { wizardSmoke } from './flight';
 import { Countdown } from '../components/AcademyExtras';
 import { createGoldenOrbRig } from '../wizard/wizardRigBuilder';
 import { Canvas, useThree, useLoader, useFrame } from '@react-three/fiber';
@@ -16,7 +17,7 @@ import {
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { TourMotion, floorAt, dustFormed } from './tourMotion';
+import { TourMotion, floorAt } from './tourMotion';
 import { mentor } from './guide';
 import { type RoomItem, castle, models, names, items, accents, labels } from './rooms';
 import { pitch, rise } from './stone';
@@ -74,6 +75,7 @@ type SceneProps = Props & {
   command: { name: string } | null;
   selected: number;
   select: (j: number) => void;
+  nameplates: React.RefObject<HTMLDivElement | null>;
   coverLabels: React.RefObject<HTMLDivElement | null>;
   skip: number;
 };
@@ -87,7 +89,11 @@ const textures = ['stone-diff', 'stone-nor_gl', 'floor-diff', 'floor-nor_gl']
   .concat(art + 'vellum.webp', '/binding.webp', art + 'invitation.webp');
 // Start both batches together. Otherwise the texture hook suspends before
 // the model loader can start a single download.
-useLoader.preload(T.TextureLoader, textures);
+// These textures are same-origin. Leave crossOrigin unset so WebKit can
+// reuse the invitation and vellum preloads made by the HTML and CSS.
+const textureLoader = new T.TextureLoader();
+delete (textureLoader as Partial<T.TextureLoader>).crossOrigin;
+useLoader.preload(textureLoader, textures);
 useLoader.preload(GLTFLoader, modelUrls, configureModels);
 const roomNotes: Partial<Record<SectionId, string>> = {
   lab: 'Workshop details ' + pending.toLowerCase() + '.',
@@ -98,7 +104,7 @@ const roomNotes: Partial<Record<SectionId, string>> = {
 
 function Chamber(p: SceneProps) {
   const { gl, camera, scene, size, invalidate } = useThree();
-  const maps = useLoader(T.TextureLoader, textures);
+  const maps = useLoader(textureLoader, textures);
   const files = useLoader(GLTFLoader, modelUrls, configureModels);
   const stage = useMemo(() => {
     const assets = Object.fromEntries(
@@ -106,12 +112,11 @@ function Chamber(p: SceneProps) {
     );
     const kit = castle(maps, assets, p.phone);
     const root = new T.Group();
-    // Start mobile with just the visible room. Populate the sparse cache
+    // Start with just the visible room. Populate the sparse cache
     // between frames, or immediately if travel reaches a room first.
     const rooms: ReturnType<typeof kit.build>[] = [];
     const ensureRoom = (index: number) => (rooms[index] ??= kit.build(index));
-    if (p.phone) ensureRoom(p.index);
-    else names.forEach((_, index) => ensureRoom(index));
+    ensureRoom(p.index);
 
     const mage = mentor(assets.wizard);
     const orb = createGoldenOrbRig();
@@ -119,8 +124,8 @@ function Chamber(p: SceneProps) {
     orb.root.userData.action = 'orb';
     root.add(orb.root);
     root.add(mage.root);
-    const wake = goldenDust(mage.root);
-    root.add(wake.sparks);
+    const wake = wizardSmoke(mage.root);
+    root.add(wake.cloud);
     const feet = new T.Group();
     kit.shadow(feet, 0, 0, 0, 1.8);
     root.add(feet);
@@ -147,7 +152,6 @@ function Chamber(p: SceneProps) {
     root.add(key);
     const ray = new T.Raycaster();
     const motion = Object.assign(new TourMotion(), {
-      shimmer: 0,
       inverse: new T.Quaternion(),
       forward: 0,
       side: 0,
@@ -244,7 +248,7 @@ function Chamber(p: SceneProps) {
     // Warm only the next exhibit, leaving the rest for actual navigation.
     // A jump via the map still builds its destination synchronously.
     const next = p.index + 1;
-    if (!p.phone || !p.settled || next >= names.length || rooms[next]) return;
+    if (!p.settled || next >= names.length || rooms[next]) return;
     const prepare = () => {
       if (document.hidden || rooms[next] || m.travel || latest.current.paused) return;
       const room = stage.ensureRoom(next);
@@ -262,9 +266,12 @@ function Chamber(p: SceneProps) {
     keys.current.clear();
     m.side = 0;
     m.hover = -1;
-    m.shimmer = p.still && m.room >= 0 && m.room !== p.index ? 0.32 : 0;
     const instant = p.still || (p.instantHome && p.index === 0);
     m.go(p.index, mage.root, instant);
+    const destination = stage.ensureRoom(p.index);
+    if (SECTION_ORDER[p.index] === 'developers') {
+      destination.icons.forEach(frame => frame.userData.loadPortrait?.(invalidate));
+    }
     invalidate();
     p.travel(!instant);
     p.say('');
@@ -305,14 +312,6 @@ function Chamber(p: SceneProps) {
       ray.setFromCamera(pt, camera);
       const r = stage.ensureRoom(latest.current.index);
       if (m.travel) {
-        if (stage.wake.sparks.visible) {
-          // Use the centre of the stream as its hit area. The GPU moves
-          // individual grains, so raycasting the static buffer is inaccurate.
-          viewDirection.copy(mage.root.position);
-          viewDirection.y += mage.root.scale.x;
-          if (ray.ray.distanceToPoint(viewDirection) < 0.8)
-            return { action: 'mage' };
-        }
         return mage.root.visible &&
           ray
             .intersectObject(mage.root)
@@ -325,23 +324,24 @@ function Chamber(p: SceneProps) {
         const cover = ray.intersectObjects(r.covers, false)[0];
         if (cover) return cover.object.parent!.parent!.userData;
       }
-      // The wizard and floating candles can cross a crest on small screens.
-      // Ignore the large translucent halo when testing the engraved faces.
+      // The wizard and floating candles can cross a portrait on small screens.
       if (SECTION_ORDER[latest.current.index] === 'developers' && r.props.visible) {
-        const seal = ray.intersectObjects(r.icons, true)
+        const portraitHit = ray.intersectObjects(r.icons, true)
           .find(hit => !(hit.object instanceof T.Sprite));
-        if (seal) {
-          let node = seal.object;
+        if (portraitHit) {
+          let node = portraitHit.object;
           while (node.parent && !node.userData.action) node = node.parent;
+          if (portraitHit.uv) {
+            node.userData.aimX = portraitHit.uv.x - .5;
+            node.userData.aimY = portraitHit.uv.y - .5;
+          }
           return node.userData;
         }
       }
       const hits = ray.intersectObjects([
         ...(orb.root.visible ? [orb.root] : []),
         r.props,
-        ...r.torches,
-        ...r.flames,
-        ...r.space.children[0].children.filter((o) => o.userData.action),
+        ...r.space.children[0].children.filter((o) => o.visible && o.userData.action),
         ...(mage.root.visible ? [mage.root] : []),
       ]);
       for (const hit of hits) {
@@ -469,7 +469,7 @@ function Chamber(p: SceneProps) {
       if (hit.action === 'shelf') p.read();
       if (hit.action === 'item') {
         const target = rooms[p.index].icons[hit.j];
-        if (!p.still && target) target.userData.pulse = m.time;
+        if (!p.still && target && SECTION_ORDER[p.index] !== 'developers') target.userData.pulse = m.time;
         const ev = items(p.index)[hit.j];
         if (ev) {
           if (p.still || p.index !== 1) p.open(ev);
@@ -598,8 +598,7 @@ function Chamber(p: SceneProps) {
     const aspect = size.width / size.height,
       narrow = aspect < 0.95;
     if (m.tick(dt, mage.root, aspect, p.still)) p.travel(false);
-    const t = m.time,
-      lift = m.lift;
+    const t = m.time;
     const bay = T.MathUtils.clamp(Math.floor((12 - m.z) / pitch), 0, names.length - 1),
       z0 = -pitch * bay,
       local = m.z - z0;
@@ -639,6 +638,7 @@ function Chamber(p: SceneProps) {
       zoom.fov = fov;
       zoom.updateProjectionMatrix();
     }
+    const lift = m.lift;
     const rest = 1 - lift;
     const home = m.home;
     const yaw = narrow ? -0.055 : 0.085 + 0.11 * home;
@@ -650,7 +650,7 @@ function Chamber(p: SceneProps) {
     );
     // Lift already eases the turn. Follow it closely so the camera has
     // settled by the time the boots start to reform, especially on phones.
-    const cameraRate = m.dust > 0 ? 16 : 6;
+    const cameraRate = m.travel ? 16 : 6;
     camera.rotation.order = 'YXZ';
     camera.rotation.y = damp(
       camera.rotation.y,
@@ -680,11 +680,16 @@ function Chamber(p: SceneProps) {
       r.props.visible = fixedStacks || (offset > -2 && (p.phone || lift < 0.96));
 
       r.props.scale.setScalar(narrow ? 0.72 : 1);
-      const seals = SECTION_ORDER[i] === 'developers';
+      const developerRoom = SECTION_ORDER[i] === 'developers';
+      if (developerRoom && (bay !== i || (i !== p.index && lift > 0))) r.props.visible = false;
       const desk = SECTION_ORDER[i] === 'register' || SECTION_ORDER[i] === 'contact';
-      r.props.position.x = seals ? (narrow ? 0 : 0.45)
+      r.props.position.x = developerRoom ? (narrow ? 0 : 0.28)
         : desk ? (narrow ? -0.73 : -0.55) : (narrow ? -0.09 : 0);
-      if (seals && narrow) r.props.scale.setScalar(Math.min(.72, aspect * 1.38));
+      if (developerRoom) {
+        r.props.scale.setScalar(narrow
+          ? Math.min(.72, aspect * 1.36)
+          : T.MathUtils.clamp(aspect / 1.8, .62, 1));
+      }
       const clearance = T.MathUtils.smoothstep(5.2 - offset, 0.1, 4);
       r.props.position.y = fixedStacks
         ? 0
@@ -706,8 +711,8 @@ function Chamber(p: SceneProps) {
           o.userData.baseY ??= o.position.y;
           o.position.y = o.userData.baseY - 0.065 * Math.cos(t + j);
         }
-        o.children[1].visible = o.children[2].visible = m.light;
       });
+      r.updateCandles(camera, m.light);
       r.torches.forEach((o) => (o.children[1].visible = m.light));
       if (!r.props.visible) return;
       if (SECTION_ORDER[i] === 'register') {
@@ -729,6 +734,28 @@ function Chamber(p: SceneProps) {
               Math.sign(part.position.x) * (0.17 + 0.56 * Math.sin(phase * 19));
       }
       r.icons.forEach((o, j) => {
+        if (developerRoom) {
+          o.userData.start ??= o.position.y;
+          const short = size.height < 660;
+          const baseY = narrow
+            ? (short ? 1.84 : 2.07) + (j === 1 ? .16 : 0)
+            : (o.userData.start - (j === 1 ? .19 : 0)) / r.props.scale.x;
+          const phase = t * 1.45 + j * 2.1;
+          const focus = o.userData.focus = damp(o.userData.focus ?? 0,
+            !p.still && !m.travel && m.hover === j ? 1 : 0, 7);
+          const drift = p.still ? 0 : Math.sin(phase);
+          o.position.y = baseY + drift * (narrow ? .075 : .105) + focus * .045;
+          o.position.z = -.35 + focus * .32 + drift * .035;
+          const aimX = (o.userData.aimX ?? 0) * focus;
+          const aimY = (o.userData.aimY ?? 0) * focus;
+          o.rotation.set(
+            (narrow ? -.24 : -.06) - aimY * .24 + drift * .025,
+            -.12 + (1 - j) * .19 + aimX * .28 + (p.still ? 0 : .065 * Math.sin(phase * .68)),
+            drift * .018,
+          );
+          o.userData.glint.value = p.still ? -1 : ((t + 5 - j * .65) % 5) * .84 - .15;
+          return;
+        }
         const pulse = t - o.userData.pulse;
         if (pulse >= 0) {
           o.scale.setScalar(
@@ -754,21 +781,34 @@ function Chamber(p: SceneProps) {
           o.position.z,
           (i === 1 ? 0 : -0.35) + (m.hover === j ? 0.5 : 0),
         );
-        if (seals) {
-          const dial = o.getObjectByName('dial')!;
-          dial.rotation.z = (j === 1 ? -1 : 1) * t * .14;
-          o.rotation.y = -.12 + (1-j)*.19 + Math.sin(t*.62+j)*.095;
-          o.rotation.x = narrow ? -.24 : -.06;
-          if (narrow) {
-            // Keep the raised moon below the fixed header on short phones.
-            o.position.y -= .42 + (j === 1 && size.height < 660 ? .44 : 0);
-          }
-          if (!p.still && o.userData.pulse == null)
-            o.scale.setScalar(damp(o.scale.x, m.hover === j ? 1.09 : 1));
-        }
       });
     });
     // Keep lettering at device resolution even when the scene is downsampled.
+    const ribbons = p.nameplates.current;
+    if (ribbons) {
+      // The destination changes at departure. Follow the rendered room
+      // instead, including the first and last visible frames of travel.
+      const hide = SECTION_ORDER[bay] !== 'developers' || !rooms[bay].props.visible || p.roaming;
+      if (ribbons.hidden !== hide) ribbons.hidden = hide;
+      if (!hide) {
+        camera.updateMatrixWorld();
+        rooms[bay].icons.forEach((frame, j) => {
+          // Project both ends of the ribbon at its local vertical midpoint.
+          const row = portraitWidth * (380 - 666) / 560;
+          frame.updateWorldMatrix(true, false);
+          const left = coverCenter.set(-portraitWidth / 2, row, 0)
+            .applyMatrix4(frame.matrixWorld).project(camera);
+          const right = coverRight.set(portraitWidth / 2, row, 0)
+            .applyMatrix4(frame.matrixWorld).project(camera);
+          const a = (right.x - left.x) * size.width / 1120;
+          const b = (left.y - right.y) * size.height / 1120;
+          const x = (1 + left.x) * size.width / 2 + 46 * b;
+          const y = (1 - left.y) * size.height / 2 - 46 * a;
+          const label = ribbons.children[j] as SVGSVGElement;
+          label.style.transform = `matrix(${a},${b},${-b},${a},${x},${y})`;
+        });
+      }
+    }
     const labels = p.coverLabels.current;
     if (labels) {
       const hide = p.index !== 1 || m.travel || p.roaming;
@@ -851,26 +891,11 @@ function Chamber(p: SceneProps) {
         Math.abs(viewDirection.x) < extent * aspect + 1 &&
         Math.abs(viewDirection.y) < extent + 1;
     }
-    if (m.shimmer > 0) {
-      m.shimmer = Math.max(0, m.shimmer - dt);
-      invalidate();
-    }
-    stage.wake.update(
-      actor.visible,
-      m.dust,
-      t,
-      m.flow,
-      p.quality,
-      gl.domElement.height,
-      narrow,
-      m.shimmer * 2,
-    );
-    actor.visible = actor.visible && m.dust < dustFormed;
+    stage.wake.update(actor, m.smoke, t);
+    actor.visible = actor.visible && !m.concealed;
     feet.visible = actor.visible;
     if (actor.visible) {
-      feet.scale.setScalar(
-        actor.scale.x * (1 - T.MathUtils.smoothstep(m.dust, 0.35, dustFormed)),
-      );
+      feet.scale.setScalar(actor.scale.x * (1 - T.MathUtils.smoothstep(m.smoke, .58, .86)));
       feet.position.copy(actor.position);
 
       mage.update(
@@ -928,6 +953,7 @@ export default function World(p: Props) {
     expand(false);
     menu.current?.showModal();
   }
+  const nameplates = useRef<HTMLDivElement>(null);
   const coverLabels = useRef<HTMLDivElement>(null);
   const [roaming, roam] = useState(false);
   const [ready, setReady] = useState(false),
@@ -1082,6 +1108,7 @@ export default function World(p: Props) {
             hint={setHint}
             selected={selected}
             select={select}
+            nameplates={nameplates}
             coverLabels={coverLabels}
             skip={skip}
           />
@@ -1164,7 +1191,15 @@ export default function World(p: Props) {
           </button>
         </div>
       </dialog>
-      <div className={travel ? 'veil transit' : 'veil'} />
+      <div className={travel ? 'veil transit' : 'veil'} data-room={SECTION_ORDER[i]} />
+      <div className="portrait-names" ref={nameplates} aria-hidden="true" hidden>
+        {developers.map(({name}) => (
+          <svg key={name} width="560" height="92" viewBox="0 0 560 92">
+            <text x="280" y="64" textAnchor="middle" textLength={name.length > 14 ? 462 : undefined}
+              lengthAdjust="spacingAndGlyphs">{name}</text>
+          </svg>
+        ))}
+      </div>
       <div className="cover-labels" ref={coverLabels} aria-hidden="true" hidden>
         {items(1).map((event) => (
           <div key={event.id} className={event.id === 'volume-Non-Technical' ? 'long-title' : undefined}>

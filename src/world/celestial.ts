@@ -8,173 +8,225 @@ const gems = [
   ['#17633b', '#89ffcb'],
 ];
 
-// Engraving is baked once per seal. Only the brass rim and pendant need depth.
-function enamel(index: number) {
-  return paint(512, 512, (c) => {
-    c.translate(256, 256);
-    const [ink, light] = gems[index];
-    const gold = c.createLinearGradient(-120, -190, 110, 170);
-    ['#ae6525', '#fff2b6', '#d39445', '#fff4c8', '#b56a25'].forEach((v, i) =>
-      gold.addColorStop(i / 4, v),
-    );
-    const ring = (radius: number, width: number) => {
-      c.lineWidth = width;
-      c.beginPath();
-      c.arc(0, 0, radius, 0, tau);
-      c.stroke();
-    };
-    const sky = c.createRadialGradient(0, -35, 8, 0, 0, 255);
-    sky.addColorStop(0, light);
-    sky.addColorStop(0.42, ink);
-    sky.addColorStop(0.76, '#100e23');
-    sky.addColorStop(1, ink);
-    c.fillStyle = sky;
-    c.fillRect(-256, -256, 512, 512);
-    c.strokeStyle = c.fillStyle = gold;
-    ring(246, 6);
-    ring(220, 2);
-    ring(192, 4);
-    ring(182, 1);
-    for (let j = 0; j < 120; j++) {
-      c.rotate(tau / 120);
-      c.fillRect(-1.4, -240, 2.8, j % 5 ? 7 : 16);
-      if (j % 5 === 0) {
-        c.beginPath();
-        c.moveTo(0, -220);
-        c.lineTo(6, -206);
-        c.lineTo(0, -192);
-        c.lineTo(-6, -206);
-        c.closePath();
-        c.fill();
-        c.beginPath();
-        c.moveTo(0, -206);
-        c.quadraticCurveTo(27, -180, 53.32, -199);
-        c.stroke();
-      }
-    }
-    c.fillStyle = '#fff4c8';
-    for (let j = 0; j < 100; j++) {
-      c.rotate(2.4);
-      const r = 70 + ((j * 31) % 106);
-      const k = j % 9 ? 1.5 : 3;
-      c.fillRect(r, 0, k, k);
-    }
-    c.setTransform(1, 0, 0, 1, 256, 256);
-    c.fillStyle = gold;
-    c.shadowColor = '#100818';
-    c.shadowBlur = 12;
-    c.shadowOffsetY = 6;
-    if (index === 0) {
-      for (let j = 0; j < 16; j++) {
-        c.rotate(tau / 16);
-        c.beginPath();
-        c.moveTo(-11, -82);
-        c.lineTo(0, j % 2 ? -124 : -160);
-        c.lineTo(11, -82);
-        c.closePath();
-        c.fill();
-      }
-      c.beginPath();
-      c.arc(0, 0, 68, 0, tau);
-      c.fill();
-      ring(76, 3);
-    } else if (index === 1) {
-      c.fill(
-        new Path2D(
-          'M 15 -130 A 133 133 0 1 0 131 23 A 111 111 0 0 1 15 -130 Z',
-        ),
-      );
-      c.fill(
-        new Path2D(
-          'M 66 -130 Q 70 -75 116 -69 Q 70 -64 66 -10 Q 60 -64 16 -69 Q 60 -75 66 -130',
-        ),
-      );
-    } else {
-      // Both halves share a single curved midrib, ending in a tapered stem.
-      const leaf = new Path2D(
-        'M -83 80 C -146 3 -91 -76 -6 -84 Q 70 -92 108 -128 C 121 26 57 130 -83 80 Z',
-      );
-      c.fill(leaf);
-      c.shadowBlur = c.shadowOffsetY = 0;
-      c.save();
-      c.clip(leaf);
-      c.fillStyle = '#89471344';
-      c.fill(new Path2D('M -84 83 Q 36 -4 92 -102 L 140 112 L -84 112 Z'));
-      c.fillStyle = '#103929';
-      c.fill(new Path2D(
-        'M -94 79 Q 29 -2 92 -102 Q 45 -7 -76 92 Z ' +
-        'M -50 58 Q -62 21 -49 -25 Q -51 21 -39 50 Z ' +
-        'M -7 21 Q -13 -24 4 -55 Q -3 -20 2 13 Z ' +
-        'M -42 57 Q 14 52 45 25 Q 7 44 -31 47 Z ' +
-        'M 6 16 Q 53 9 76 -25 Q 49 2 16 6 Z',
-      ));
-      c.restore();
-      c.fillStyle = gold;
-      c.fill(new Path2D('M -121 129 Q -109 69 -9 22 Q -88 72 -109 131 Z'));
-    }
-  });
-}
+export const portraitWidth = 1.87;
+const portraits = ['shankar', 'mrithyunjayan', 'sanjay'];
 
-export function crest(
-  group: T.Group,
+// Paint a matched set of carved frames once. The clear space outside the
+// scrollwork lets the room show through between the crown and the ribbon.
+function mount(
+  c: CanvasRenderingContext2D,
   index: number,
-  brass: T.Material,
-  aura: T.Texture,
+  photo?: HTMLImageElement,
 ) {
-  const face = new T.Mesh(
-    new T.CircleGeometry(0.76, 72),
-    new T.MeshBasicMaterial({
-      map: enamel(index),
-      side: T.DoubleSide,
-      toneMapped: false,
-    }),
+  const [ink, jewel] = gems[index];
+  c.clearRect(0, 0, 560, 760);
+  const gold = c.createLinearGradient(45, 0, 430, 650);
+  [
+    '#854014',
+    '#fff2af',
+    '#ca8735',
+    '#ffdf85',
+    '#8c461c',
+    '#ffe298',
+    '#b16c29',
+    '#ffedb1',
+  ].forEach((color, i) => gold.addColorStop(i / 7, color));
+  const metal = c.createLinearGradient(0, 0, 560, 0);
+  [
+    '#703314',
+    '#ffd080',
+    '#a15c22',
+    '#fff1ad',
+    '#a15c22',
+    '#ffd080',
+    '#703314',
+  ].forEach((color, i) => metal.addColorStop(i / 6, color));
+  const dark = '#2a1009';
+  const velvet = c.createLinearGradient(0, 627, 0, 725);
+  velvet.addColorStop(0, '#130d1c');
+  velvet.addColorStop(0.45, ink);
+  velvet.addColorStop(1, '#100917');
+  const stroke = (
+    path: Path2D,
+    color: string | CanvasGradient,
+    width: number,
+  ) => {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(path);
+  };
+  const surround = new Path2D(
+    'M67 579V220 Q67 148 134 135 Q205 118 280 70 Q355 118 426 135 Q493 148 493 220 V579 Z',
   );
-  group.add(face);
-  group.add(new T.Mesh(new T.TorusGeometry(0.77, 0.038, 8, 72), brass));
-  const dial = new T.Group();
-  dial.name = 'dial';
-  group.add(dial);
-  dial.add(new T.Mesh(new T.TorusGeometry(0.88, 0.012, 6, 72), brass));
-  const gem = new T.MeshBasicMaterial({
-    color: gems[index][1],
-    toneMapped: false,
-  });
-  const stars = new T.InstancedMesh(new T.OctahedronGeometry(0.045), gem, 12);
-  for (let i = 0; i < 12; i++) {
-    const a = (i * tau) / 12;
-    stars.setMatrixAt(
-      i,
-      new T.Matrix4()
-        .makeRotationZ(a)
-        .scale(new T.Vector3(1, i % 3 ? 1.2 : 2.4, 1))
-        .setPosition(-0.88 * Math.sin(a), 0.88 * Math.cos(a), 0.02),
-    );
+  c.fillStyle = '#180d13';
+  c.fill(surround);
+  for (const [width, finish] of [
+    [66, dark],
+    [59, gold],
+    [45, '#592e18'],
+    [39, metal],
+    [29, ink],
+    [18, '#32170e'],
+    [11, gold],
+  ] as const)
+    stroke(surround, finish, width);
+  if (photo) {
+    c.save();
+    c.clip(surround);
+    c.drawImage(photo, 56, 132, 448, 448);
+    const shade = c.createRadialGradient(280, 340, 105, 280, 340, 268);
+    shade.addColorStop(0, '#200c0300');
+    shade.addColorStop(1, '#1a0903a6');
+    c.fillStyle = shade;
+    c.fill(surround);
+    c.restore();
+    stroke(surround, gold, 9);
   }
-  dial.add(stars);
-  const jewel = new T.Mesh(new T.OctahedronGeometry(0.095), gem);
-  jewel.scale.y = 1.8;
-  jewel.position.y = -1.12;
-  group.add(jewel);
-  // A billboard would intersect the tilted enamel. Keep the light parallel
-  // to its rim and leave the centre open, even when viewed from the back.
-  const halo = new T.Mesh(
-    new T.RingGeometry(0.77, 1.38, 72),
-    new T.MeshBasicMaterial({
-      map: aura,
-      color: gems[index][1],
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-      transparent: true,
-      toneMapped: false,
-      side: T.DoubleSide,
-    }),
+  // A curved lintel masks the top edge of the square photograph.
+  const arch = new Path2D(
+    'M67 221Q67 148 134 135Q205 118 280 70Q355 118 426 135Q493 148 493 221Q280 55 67 221Z',
   );
-  halo.position.z = -0.04;
-  halo.raycast = () => {};
-  group.add(halo);
+  c.fillStyle = ink;
+  c.fill(arch);
+  stroke(arch, gold, 8);
+  const diamond = (x: number, y: number, r: number) => {
+    c.save();
+    c.translate(x, y);
+    const d = new Path2D('M0 -24L16 0L0 24L-16 0Z');
+    c.scale(r / 24, r / 24);
+    c.fillStyle = jewel;
+    c.fill(d);
+    stroke(d, dark, 9);
+    stroke(d, gold, 5);
+    c.fillStyle = '#ffffff99';
+    c.fill(new Path2D('M0 -18L0 0H-11Z'));
+    c.restore();
+  };
+  for (const mirror of [false, true]) {
+    c.save();
+    if (mirror) {
+      c.translate(560, 0);
+      c.scale(-1, 1);
+    }
+    for (const shape of [
+      'M48 260C35 172 10 145 42 116C68 92 103 112 88 136C77 154 53 145 65 127',
+      'M45 176C93 85 173 137 228 56C202 133 130 110 155 78C169 61 194 77 178 90',
+      'M53 432C39 532 6 556 33 594Q54 621 91 594C128 568 91 530 76 555Q67 571 88 574',
+      'M78 595Q114 554 168 579Q204 603 237 589',
+    ]) {
+      const curl = new Path2D(shape);
+      stroke(curl, dark, 18);
+      stroke(curl, gold, 11);
+      stroke(curl, '#fff1b6', 2);
+    }
+    c.fillStyle = gold;
+    c.fill(
+      new Path2D(
+        'M48 121Q14 94 48 52Q80 94 48 121 M49 155Q97 147 115 88Q70 94 49 155 M46 510Q17 495 18 455Q53 471 46 510 M60 584Q79 497 140 521Q86 532 60 584',
+      ),
+    );
+    for (let i = 0; i < 18; i++) {
+      c.beginPath();
+      c.arc(47, 238 + i * 14, 3.8, 0, tau);
+      c.fill();
+    }
+    diamond(48, 99, 22);
+    diamond(47, 356, 32);
+    diamond(48, 578, 24);
+    c.restore();
+  }
+  // Each crest uses the same emblem and enamel as its profile card.
+  c.save();
+  c.translate(280, 91);
+  for (let i = 0; i < 24; i++) {
+    c.rotate(tau / 24);
+    c.fillStyle = gold;
+    c.fill(new Path2D(i % 2 ? 'M-6 -52L0 -72L6 -52Z' : 'M-8 -52L0 -86L8 -52Z'));
+  }
+  const medallion = new Path2D();
+  medallion.arc(0, 0, 57, 0, tau);
+  c.fillStyle = ink;
+  c.fill(medallion);
+  stroke(medallion, dark, 14);
+  stroke(medallion, gold, 9);
+  c.fillStyle = '#fff0ad';
+  if (index === 0) {
+    c.beginPath();
+    c.arc(0, 0, 19, 0, tau);
+    c.fill();
+    for (let i = 0; i < 12; i++) {
+      c.rotate(tau / 12);
+      c.fill(new Path2D('M-5 -24L0 -43L5 -24Z'));
+    }
+  } else if (index === 1) {
+    c.fill(
+      new Path2D(
+        'M-4 -36A36 36 0 1 0 36 5A32 32 0 0 1 -4 -36 M19 -36L23 -23L36 -19L23 -15L19 -2L15 -15L2 -19L15 -23Z',
+      ),
+    );
+  } else {
+    c.fill(new Path2D('M-24 24Q-48 -20 31 -35Q42 29 -20 29L-33 39L18 -19Z'));
+  }
+  c.restore();
+  // Folded enamel nameplate, suspended beneath the portrait.
+  c.fillStyle = ink;
+  const tails = new Path2D(
+    'M3 655H557L532 695L557 734L443 720H117L3 734L28 695Z',
+  );
+  c.fill(tails);
+  stroke(tails, gold, 5);
+  const ribbon = new Path2D('M32 632Q280 609 528 632V718Q280 698 32 718Z');
+  c.fillStyle = velvet;
+  c.fill(ribbon);
+  stroke(ribbon, dark, 12);
+  stroke(ribbon, gold, 6);
+  diamond(280, 611, 24);
+  diamond(280, 714, 16);
 }
 
-// A fixed star chart behind the independently floating instruments.
+export function developerFrame(group: T.Group, index: number) {
+  const texture = paint(560, 760, (c) => mount(c, index));
+  const frame = new T.Mesh(
+    new T.PlaneGeometry(portraitWidth, (portraitWidth * 760) / 560),
+    new T.MeshBasicMaterial({
+      map: texture,
+      toneMapped: false,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  // Sweep the reflected light over the metal only, never across a face.
+  const glint = { value: -1 };
+  frame.material.onBeforeCompile = shader => {
+    shader.uniforms.glint = glint;
+    shader.fragmentShader = 'uniform float glint;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `vec2 pixel = vec2(vMapUv.x, 1. - vMapUv.y) * vec2(560., 760.);
+       float arch = 138. + .0018 * pow(abs(pixel.x - 280.), 2.);
+       float rim = max(abs(pixel.x - 280.) - 212., max(arch - pixel.y, pixel.y - 578.));
+       float stripe = 1. - smoothstep(0., .095, abs(vMapUv.x + .4 * vMapUv.y - glint));
+       outgoingLight += vec3(1., .71, .32) * stripe * smoothstep(0., 6., rim)
+         * smoothstep(.14, .58, diffuseColor.r);
+       #include <opaque_fragment>`,
+    );
+  };
+  group.userData.glint = glint;
+  group.add(frame);
+  group.userData.loadPortrait = (invalidate: () => void) => {
+    delete group.userData.loadPortrait;
+    const photo = new Image();
+    photo.onload = () => {
+      const canvas = texture.image as HTMLCanvasElement;
+      mount(canvas.getContext('2d')!, index, photo);
+      texture.needsUpdate = true;
+      invalidate();
+    };
+    photo.src = '/portraits/' + portraits[index] + '.webp';
+  };
+}
+
+// A fixed star chart behind the portrait frames.
 export function skyChart(parent: T.Group) {
   const map = paint(1024, 640, (c) => {
     const sky = c.createRadialGradient(512, 315, 40, 512, 315, 470);

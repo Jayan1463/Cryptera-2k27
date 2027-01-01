@@ -1,7 +1,7 @@
-import { chromium } from 'playwright';
+import { webkit } from 'playwright';
 import assert from 'node:assert/strict';
 
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await webkit.launch();
 try {
   for (const quiet of [false, true]) {
     const p = await b.newPage({
@@ -22,13 +22,13 @@ try {
         if (o.isWebGLRenderer) window.renderer = o;
       });
     });
-    await p.goto('http://127.0.0.1:4381');
+    await p.goto((process.env.BASE_URL || 'http://127.0.0.1:3000') + '/?autostart=1');
     await p.waitForFunction(
       () => document.documentElement.dataset.pose === 'idle',
     );
     await p.evaluate(() => {
       window.mage = mixer.getRoot();
-      window.stream = mage.parent.children.find((o) => o.isPoints);
+      window.stream = mage.parent.getObjectByName('wizard-smoke');
       window.buffer = stream.geometry.attributes.position.array;
     });
     const btn = (n) => p.getByRole('button', { name: n, exact: true }).first();
@@ -43,52 +43,35 @@ try {
         await p.evaluate(
           () =>
             buffer === stream.geometry.attributes.position.array &&
-            mage.parent.children.filter((o) => o.isPoints).length === 1,
+            mage.parent.children.filter((o) => o.name === 'wizard-smoke').length === 1,
         ),
       );
     };
     await p.mouse.wheel(0, 8);
     await p.waitForTimeout(250);
     assert(await p.evaluate(() => !stream.visible));
-    await btn('Events').click();
-    await p.waitForFunction(() => stream.visible);
+    await p.keyboard.press('ArrowDown');
     if (quiet) {
-      assert(
-        await p.evaluate(
-          () =>
-            stream.geometry.drawRange.count === 640 &&
-            mage.visible &&
-            stream.material.uniforms.phase.value === 0,
-        ),
-      );
+      await p.locator('.deck span', { hasText: 'Enchanted Library' }).waitFor();
       await clear();
-      console.log('Stationary shimmer cleared in reduced motion');
     } else {
-      await p.waitForFunction(() => !mage.visible);
-      assert(await p.evaluate(() => stream.geometry.drawRange.count === 8192));
-      await p.screenshot({ path: 'qa/motion/ultra.jpg' });
+      await p.waitForFunction(() => stream.visible);
+      await p.waitForFunction(() => !mage.visible && !stream.visible);
       await btn('Skip travel').click();
       await clear();
-      console.log('Ultra skip restored the guide');
-      for (const [key, ms] of [
-        ['ArrowDown', 240],
-        ['ArrowUp', 850],
-        ['ArrowDown', 2070],
-        ['ArrowUp', 820],
-      ]) {
-        await p.keyboard.press(key);
-        await p.waitForTimeout(ms);
-        assert(await p.evaluate(() => stream.visible));
+      // Turn back first in the departure cloud, then in the corridor,
+      // then after the cloud reappears in the destination.
+      for (const phase of ['departure', 'corridor', 'arrival']) {
+        await p.keyboard.press('ArrowDown');
+        await p.waitForFunction(() => stream.visible);
+        if (phase !== 'departure')
+          await p.waitForFunction(() => !mage.visible && !stream.visible);
+        if (phase === 'arrival')
+          await p.waitForFunction(() => stream.visible && mage.visible);
+        await p.keyboard.press('ArrowUp');
+        await p.locator('.deck span', { hasText: 'Enchanted Library' }).waitFor();
+        await clear();
       }
-      await btn('Home').click();
-      await clear();
-      assert.equal(
-        await p.evaluate(() => document.documentElement.dataset.pose),
-        'wave',
-      );
-      console.log(
-        'Reversed during dissolve, transit and reveal. Same buffer on return Home.',
-      );
     }
     assert.deepEqual(errors, []);
     await p.close();

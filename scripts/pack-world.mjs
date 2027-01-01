@@ -61,6 +61,12 @@ for (const [key, name] of Object.entries(assets)) {
       .listChildren()
       .slice(4)
       .forEach((n) => n.dispose());
+  // Match the clips bound by mentor() in src/world/guide.ts.
+  if (wiz) {
+    for (const clip of doc.getRoot().listAnimations()) {
+      if (!['idle', 'dance', 'talk'].includes(clip.getName())) clip.dispose();
+    }
+  }
   await doc.transform(prune(), dedup(), weld());
   const max = wiz
     ? 47000

@@ -1,12 +1,11 @@
 @import 'tailwindcss';
 
 :root {
-  --hall-art: url('/academy.jpg');
+  --hall-art: url('/phone/academy.webp');
   --vellum-art: url('/vellum.webp');
 }
 @media (max-width: 970px) {
   :root {
-    --hall-art: url('/phone/academy.webp');
     --vellum-art: url('/phone/vellum.webp');
   }
 }

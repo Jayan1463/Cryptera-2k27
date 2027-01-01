@@ -809,6 +809,7 @@ export default function App() {
           phone={phone}
           go={(id) => {
             if (id === 'great-hall') navigateToSection(id, true);
+            else if (id === 'developers' && inCastle) navigateToSection(id);
             else readSection(id);
           }}
           current={inCastle ? destination : activeSection}

@@ -2,8 +2,8 @@ import { tour as rooms } from '../data/tour';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Object3D } from 'three';
-import { TourMotion, floorAt, dustFormed } from '../world/tourMotion';
-import { rise } from '../world/stone';
+import { TourMotion, floorAt, smokeFront } from '../world/tourMotion';
+import { pitch, rise } from '../world/stone';
 
 function tour(hz = 60) {
   const m = new TourMotion(),
@@ -26,7 +26,6 @@ function tour(hz = 60) {
     }
     assert.equal(finished, 1);
     assert.equal(wizard.position.y, room * rise);
-    assert.equal(m.lift, 0);
   }
   m.go(0, wizard, true);
   m.tick(0, wizard, 1.6, true);
@@ -76,11 +75,11 @@ test('Reduced motion jumps directly to a stable grounded pose', () => {
   }
 });
 
-test('Dust forms only for a room change', () => {
+test('Smoke forms only for a room change', () => {
   const { m, wizard, frame } = tour();
   m.go(0, wizard, false);
   frame();
-  assert.equal(m.dust, 0);
+  assert.equal(m.smoke, 0);
 });
 
 test('The wizard remains grounded throughout both visible halves of the transition', () => {
@@ -88,18 +87,21 @@ test('The wizard remains grounded throughout both visible halves of the transiti
   go(2);
   m.go(1, wizard, false);
   const mark = wizard.position.clone();
-  let cruise = 0;
+  let crossing = 0;
   let rebuilding = false;
   let grounded = 0;
   const landing = wizard.position.clone();
   while (m.travel) {
-    const previous = m.dust;
+    const previous = m.smoke;
     frame();
-    if (m.dust < previous) rebuilding = true;
-    if (m.dust === 1) cruise++;
-    if (m.travel) assert(m.dust > 0 && m.gesture === 'idle');
-    if (m.dust >= dustFormed) continue;
-    assert.equal(m.lift, 0);
+    if (m.smoke < previous) rebuilding = true;
+    if (m.z > 6.35 - 2 * pitch && m.z < 6.35 - pitch) {
+      crossing++;
+      assert.equal(m.smoke, 1);
+      assert(m.concealed);
+    }
+    if (m.travel) assert(m.smoke > 0 && m.gesture === 'idle');
+    if (m.concealed) continue;
     if (!rebuilding) assert(wizard.position.equals(mark));
     else {
       if (!grounded) landing.copy(wizard.position);
@@ -107,29 +109,43 @@ test('The wizard remains grounded throughout both visible halves of the transiti
       grounded++;
     }
   }
-  assert(cruise >= 60);
-  assert(grounded >= 36);
+  assert(crossing >= 60);
+  assert(grounded >= 32); // The whole reconstruction stays on the landing mark.
   assert(!landing.equals(mark));
-  assert.equal(m.dust, 0);
+  assert.equal(m.smoke, 0);
   assert.equal(m.pose, 'beckon');
 });
 
-test('Reversing during dissolution, travel or reconstruction keeps the same dust and position', () => {
-  for (const frames of [14, 38, 52, 78, 123, 139, 162, 183]) {
+test('Reversing during dissolution, travel or reconstruction keeps the same smoke and position', () => {
+  for (const frames of [14, 38, 78, 92, 111, 154, 183, 224, 250]) {
     const { m, wizard, frame } = tour();
     m.go(1, wizard, false);
     for (let i = 0; i < frames; i++) frame();
     const before = wizard.position.clone(),
-      dust = m.dust,
-      flow = m.flow;
+      smoke = m.smoke;
     m.go(0, wizard, false);
     m.tick(0, wizard, 1.6, false);
-    assert.equal(m.dust, dust);
-    assert.equal(m.flow, flow);
+    assert.equal(m.smoke, smoke);
     assert(wizard.position.distanceTo(before) < 1e-6);
     while (m.travel) frame();
-    assert.equal(m.dust, 0);
+    assert.equal(m.smoke, 0);
     assert.equal(wizard.position.y, 0);
     assert.notEqual(m.pose, 'beckon');
   }
+});
+
+test('The smoke sweeps evenly across the body in both directions', () => {
+  const { m, wizard, frame } = tour();
+  m.go(1, wizard, false);
+  const sweeps = [0, 0];
+  while (m.travel) {
+    const before = smokeFront(m.smoke);
+    frame();
+    const after = smokeFront(m.smoke);
+    if (after < 0 || after > 1.924) continue;
+    const speed = (after - before) * 60;
+    assert(Math.abs(speed) > 1.5 && Math.abs(speed) < 1.75);
+    sweeps[Number(speed > 0)]++;
+  }
+  for (const frames of sweeps) assert(frames >= 66 && frames <= 78);
 });

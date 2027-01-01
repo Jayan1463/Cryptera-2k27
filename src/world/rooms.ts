@@ -1,4 +1,4 @@
-import { crest, skyChart } from './celestial';
+import { developerFrame, skyChart } from './celestial';
 import { tour } from '../data/tour';
 import { passScroll } from './passScroll';
 import { fittings } from './fittings';
@@ -273,24 +273,46 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
         st.userData.action = 'statue';
       }
     }
-    const flames: T.Group[] = [];
-    for (let j = 0; j < 42; j++) {
-      const x = Math.sin(j * 15.177) * 3.91,
-        z = 6.5 - ((j * 3.77) % 16),
-        y = 3.32 + ((j * 5.7) % 4.8);
-      const flame = place(
-        wall,
-        new T.Group(),
-        x,
-        y,
-        z,
-        0.53 + ((j * 7) % 10) * 0.06,
-      );
-      flame.userData.action = 'light';
-      place(flame, new T.Mesh(wax, waxFinish));
-      place(flame, new T.Mesh(wick, wickFinish));
-      place(flame, new T.Sprite(warm), 0, 0.457, 0, 1.38);
-      flames.push(flame);
+    // Batch each candle component across the room. Keep transforms off
+    // the scene graph so culled candles cost no matrix traversal or draws.
+    const flames = Array.from({ length: 42 }, (_, j) => {
+      const candle = new T.Object3D();
+      candle.position.set(Math.sin(j * 15.177) * 3.91, 3.32 + ((j * 5.7) % 4.8),
+        6.5 - ((j * 3.77) % 16));
+      candle.scale.setScalar(0.53 + ((j * 7) % 10) * 0.06);
+      return candle;
+    });
+    const bodies = new T.InstancedMesh(wax, waxFinish, flames.length);
+    const tips = new T.InstancedMesh(wick, wickFinish, flames.length);
+    const glow = new T.InstancedMesh(new T.PlaneGeometry(1.38, 1.38),
+      new T.MeshBasicMaterial({ map: aura, color: warm.color, transparent: true,
+        blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), flames.length);
+    for (const batch of [bodies, tips, glow]) {
+      batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      batch.frustumCulled = false;
+      wall.add(batch);
+    }
+    bodies.userData.action = tips.userData.action = 'light';
+    const haloMatrix = new T.Matrix4();
+    const center = new T.Vector3();
+    function updateCandles(camera: T.Camera, lit: boolean) {
+      let count = 0;
+      for (const flame of flames) {
+        if (!flame.visible) continue;
+        flame.updateMatrix();
+        bodies.setMatrixAt(count, flame.matrix);
+        if (lit) {
+          tips.setMatrixAt(count, flame.matrix);
+          center.set(0, .457, 0).applyMatrix4(flame.matrix);
+          glow.setMatrixAt(count, haloMatrix.compose(center, camera.quaternion, flame.scale));
+        }
+        count++;
+      }
+      tips.visible = glow.visible = lit;
+      bodies.count = tips.count = glow.count = count;
+      bodies.boundingSphere = tips.boundingSphere = null;
+      bodies.instanceMatrix.needsUpdate = true;
+      if (lit) tips.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true;
     }
     const covers: T.Mesh<T.PlaneGeometry>[] = [];
     const icons: T.Group[] = [];
@@ -491,9 +513,9 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
     if (SECTION_ORDER[i] === 'developers') {
       skyChart(props);
       developers.forEach((_, j) => {
-        const seal = icon(j, (j - 1) * 1.96, j === 1 ? 2.26 : 1.58, 0);
-        crest(seal, j, brass, aura);
-        shadow(props, seal.position.x, 0, 0, 1.55);
+        const frame = icon(j, (j - 1) * 1.96, j === 1 ? 2.26 : 1.58, 0);
+        developerFrame(frame, j);
+        shadow(props, frame.position.x, 0, 0, 1.55);
       });
     }
     if (SECTION_ORDER[i] === 'owl-tower') {
@@ -571,6 +593,7 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
       space,
       doors,
       flames,
+      updateCandles,
       icons,
       covers,
       torches,

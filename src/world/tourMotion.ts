@@ -18,12 +18,15 @@ type State =
   | 'INTERACTING'
   | 'SETTLING';
 
-// The mesh has become a complete particle silhouette at this phase.
-// Only the remaining part of the transition moves it off its mark.
-export const dustFormed = 0.62;
-const dissolveSeconds = 1.05;
-const reformSeconds = 1.15;
-const cruiseSeconds = 1.05;
+// The camera crosses the castle only while the guide is fully absent.
+// Equal speed both ways. Reserve the last 14% for clearing the smoke.
+const transformSeconds = 1.5;
+export const smokeOnly = .86;
+export function smokeFront(phase: number) {
+  // Linear travel over the 1.924-unit rig, with a small margin for noise.
+  return 2.05 - 2.18 * Math.min(1, phase / smokeOnly);
+}
+const cruiseSeconds = 1.25;
 const marks = tour.map((room) => room.landing);
 const { lerp, smoothstep: smooth, clamp } = M;
 export function floorAt(z: number) {
@@ -43,9 +46,14 @@ export class TourMotion {
   private duration = 0;
   private start = new Vector3();
   private startZ = 0;
-  private startDust = 0;
-  dust = 0;
-  flow = 0;
+  private startPhase = 0;
+  smoke = 0;
+  get lift() {
+    return smooth(this.smoke, smokeOnly, 1);
+  }
+  get concealed() {
+    return this.smoke >= smokeOnly;
+  }
   private startScale = 1;
   private heading = new Quaternion();
   private angles = new Euler(0, 0, 0, 'YXZ');
@@ -54,7 +62,7 @@ export class TourMotion {
   home = 1;
   private startHome = 1;
   z = 11.2;
-  lift = 0;
+
 
   compression = 0;
 
@@ -88,12 +96,11 @@ export class TourMotion {
     this.intro = this.room < 0;
     const skip = this.room === index;
     this.up =
-      index < this.room &&
-      marks[index][1] - index * pitch > actor.position.z + 0.01;
+      index < this.room && (index ? 6.35 : 8.45) - index * pitch > this.z + 0.01;
     this.start.copy(actor.position);
     this.startHome = this.home;
     this.startZ = this.z;
-    this.startDust = this.dust;
+    this.startPhase = this.smoke;
     this.startScale = actor.scale.x;
     this.queued = '';
     this.act('idle');
@@ -104,10 +111,8 @@ export class TourMotion {
         ? 0
         : this.intro
           ? 1.2
-          : dissolveSeconds * (1 - this.startDust) +
-            cruiseSeconds +
-            reformSeconds +
-            Math.min(1.75, 0.34 * (gap - 1));
+          : transformSeconds * (1 - this.startPhase) +
+            cruiseSeconds + Math.min(1.75, .34 * (gap - 1)) + transformSeconds;
     this.phase = 0;
     this.state = 'TURNING';
   }
@@ -126,42 +131,21 @@ export class TourMotion {
         : 1);
     const seconds = u * this.duration,
       remaining = this.duration - seconds;
-    const prepare = dissolveSeconds * (1 - this.startDust);
-    const path = !this.travel
-      ? 1
-      : this.intro
-        ? u
-        : Math.min(
-            1,
-            M.smootherstep(
-              seconds,
-              Math.max(0, prepare - 0.24),
-              this.duration - reformSeconds + 0.25,
-            ),
-          );
+    const prepare = transformSeconds * (1 - this.startPhase);
+    const path = !this.travel ? 1 : this.intro ? u
+      : M.smootherstep(seconds, prepare, this.duration - transformSeconds);
     this.home = lerp(this.startHome, i === 0 ? 1 : 0, path);
     // Retargeting resumes at the current degree of dissolution. Never
     // materialise the guide in a doorway to start a new transition.
-    this.dust =
+    this.smoke =
       this.intro || !this.travel
         ? 0
         : Math.min(
             1,
-            this.startDust + seconds / dissolveSeconds,
-            remaining / reformSeconds,
+            this.startPhase + seconds / transformSeconds,
+            remaining / transformSeconds,
           );
-    const air = (this.lift = smooth(this.dust, dustFormed, 1));
-    if (this.dust > 0)
-      this.flow += dt * (marks[i][1] - i * pitch > this.start.z ? -1 : 1);
-    this.compression =
-      0.25 * Math.sin(Math.PI * smooth(this.dust, 0, dustFormed)) ** 2;
-    const depart = smooth(
-        seconds,
-        Math.max(0, prepare - dissolveSeconds * (1 - dustFormed)),
-        Math.max(0.27, prepare + 0.12),
-      ),
-      land =
-        1 - smooth(remaining, reformSeconds * dustFormed, reformSeconds + 0.12);
+    this.compression = .25 * Math.sin(Math.PI * Math.min(1, this.smoke * 2)) ** 2;
     const [x, z] = marks[i],
       endZ = z - i * pitch;
     this.z = lerp(
@@ -169,24 +153,21 @@ export class TourMotion {
       (i ? 6.35 : 8.45) - i * pitch,
       this.intro ? 1 - (1 - u) ** 3 : path,
     );
+    // Keep the guide clear of the three nameplates on portrait screens.
+    const gallery = tour[i].id === 'developers';
     const anchor = narrow
-      ? Math.min(0.54, aspect * 0.93)
+      ? (gallery ? -.11 : Math.min(0.54, aspect * 0.93))
       : x * clamp((aspect - 0.36) / 1.22, 0.46, 1.3);
-    const endScale = narrow ? 0.65 : i ? 0.79 : 0.95;
+    const endScale = narrow ? (gallery ? .46 : .65) : i ? .79 : .95;
     if (moving && !this.intro) {
-      const depth = lerp(this.start.z, endZ, path);
-      const lane =
-        (narrow ? 0.12 : 0.16) +
-        (narrow ? 0.16 : 0.39) * Math.sin(2 * Math.PI * path);
-      actor.position.set(
-        lerp(lerp(this.start.x, lane, depart), anchor, land),
-        floorAt(depth) +
-          lerp(this.start.y - floorAt(this.start.z), 0.86, depart) *
-            (1 - land) +
-          air * 0.15 * Math.sin(Math.PI * path),
-        depth,
-      );
-      actor.scale.setScalar(lerp(this.startScale, endScale, path));
+      // Relocate once, out of sight. Both plumes stay on their room marks.
+      if (path < .5) {
+        actor.position.copy(this.start);
+        actor.scale.setScalar(this.startScale);
+      } else {
+        actor.position.set(anchor, rise * i, endZ);
+        actor.scale.setScalar(endScale);
+      }
     } else {
       const blend = this.intro ? 1 : step;
       actor.position.set(lerp(actor.position.x, anchor, blend), rise * i, endZ);
@@ -206,7 +187,7 @@ export class TourMotion {
       this.state =
         u < 0.11
           ? 'TURNING'
-          : u > 0.83
+          : path === 1
             ? 'SETTLING'
             : this.up
               ? 'MOVING_UP'

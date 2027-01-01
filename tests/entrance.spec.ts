@@ -1,3 +1,4 @@
+import { officeBearers } from '../src/data/programme';
 import { test, expect } from '@playwright/test';
 
 test('invitation, castle, soundtrack and reload', async ({ page }) => {
@@ -49,7 +50,7 @@ test('invitation, castle, soundtrack and reload', async ({ page }) => {
     .waitFor({ timeout: 25000 });
   await page.locator('.mobilemenu').click();
   await page.locator('.menu-link').nth(4).click();
-  await expect(page.locator('#owl-tower .profile')).toHaveCount(40);
+  await expect(page.locator('#owl-tower .profile')).toHaveCount(officeBearers.length);
   await expect.poll(track, { timeout: 15000 }).toBe('running');
   expect(errors).toEqual([]);
 });

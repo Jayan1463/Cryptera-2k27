@@ -466,9 +466,9 @@ body:has(.journey3d) .sky {
     linear-gradient(
       90deg,
       #070810f7,
-      #070810db 24%,
-      #070810b3 34%,
-      transparent 49%
+      #070810db var(--veil-text, 24%),
+      #070810b3 var(--veil-edge, 34%),
+      transparent var(--veil-end, 49%)
     ),
     linear-gradient(
       0deg,
@@ -478,6 +478,11 @@ body:has(.journey3d) .sky {
       transparent 76%,
       #05060dd9
     );
+}
+.journey3d .veil[data-room='developers'] {
+  --veil-text: 20%;
+  --veil-edge: 26%;
+  --veil-end: 37%;
 }
 .journey3d .veil.transit,
 .journey3d.roaming .veil {
@@ -540,6 +545,17 @@ body:has(.journey3d) .sky {
   padding-inline: 12px;
   border-radius: 4px;
 }
+.portrait-names svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  font: 700 58px Almendra, Georgia, serif;
+  fill: #fff3ce;
+  text-shadow: 0 2px 4px #160800;
+}
+.portrait-names,
 .cover-labels {
   position: absolute;
   inset: 0;

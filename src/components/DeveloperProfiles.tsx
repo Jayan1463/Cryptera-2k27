@@ -78,25 +78,6 @@ export function DeveloperProfiles({ initial }: { initial: number | null }) {
             <article
               key={p.name}
               className={`profile architect ${tone}`}
-              onPointerMove={(e) => {
-                if (
-                  e.pointerType !== 'mouse' ||
-                  document.documentElement.classList.contains('still') ||
-                  matchMedia('(prefers-reduced-motion: reduce)').matches
-                )
-                  return;
-                const card = e.currentTarget;
-                const rect = card.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / rect.width;
-                const y = (e.clientY - rect.top) / rect.height;
-                card.style.setProperty('--turn', `${(x - 0.5) * 10}deg`);
-                card.style.setProperty('--pitch', `${(0.5 - y) * 7}deg`);
-                card.style.setProperty('--light', `${x * 100}% ${y * 100}%`);
-              }}
-              onPointerLeave={(e) => {
-                for (const key of ['--turn', '--pitch'])
-                  e.currentTarget.style.removeProperty(key);
-              }}
             >
               <div className="portrait-dial">
                 <Astrolabe />
@@ -137,7 +118,6 @@ export function DeveloperProfiles({ initial }: { initial: number | null }) {
               <h3>{p.name}</h3>
               <div className="ribbon">{p.role}</div>
               <MemberDetails p={p} />
-              <span className="card-shine" aria-hidden="true" />
             </article>
           );
         })}
