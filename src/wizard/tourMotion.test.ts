@@ -117,7 +117,7 @@ test('The wizard remains grounded throughout both visible halves of the transiti
 });
 
 test('Reversing during dissolution, travel or reconstruction keeps the same smoke and position', () => {
-  for (const frames of [14, 38, 78, 92, 111, 154, 183, 224, 250]) {
+  for (const frames of [14, 38, 59, 66, 111, 142, 154, 183, 203]) {
     const { m, wizard, frame } = tour();
     m.go(1, wizard, false);
     for (let i = 0; i < frames; i++) frame();
@@ -144,8 +144,39 @@ test('The smoke sweeps evenly across the body in both directions', () => {
     const after = smokeFront(m.smoke);
     if (after < 0 || after > 1.924) continue;
     const speed = (after - before) * 60;
-    assert(Math.abs(speed) > 1.5 && Math.abs(speed) < 1.75);
+    assert(Math.abs(speed) > 2.28 && Math.abs(speed) < 2.32);
     sweeps[Number(speed > 0)]++;
   }
-  for (const frames of sweeps) assert(frames >= 66 && frames <= 78);
+  for (const frames of sweeps) assert(frames >= 49 && frames <= 51);
+});
+
+
+test('Room furnishings and labels settle with the wizard in either direction', () => {
+  for (const hz of [30, 60, 120]) {
+    const { m, wizard, frame } = tour(hz);
+    for (const room of [1, 2, 1, 0]) {
+      m.go(room, wizard, false);
+      const phases = [m.panel];
+      let seconds = 0;
+      while (m.travel) {
+        const previous = m.exhibit;
+        frame();
+        seconds += 1 / hz;
+        if (m.panel !== phases.at(-1)) phases.push(m.panel);
+        assert(Math.abs(m.exhibit - previous) < 2.5 / hz);
+        if (m.smoke === 1) {
+          assert.equal(m.exhibit, 0);
+          assert.equal(m.panel, 'crossing');
+        }
+        if (m.panel === 'arriving') {
+          assert(m.exhibit > 0);
+          assert(!m.concealed);
+          assert.equal(wizard.position.y, rise * room);
+        }
+      }
+      assert.deepEqual(phases, ['leaving', 'crossing', 'arriving', 'settled']);
+      assert(Math.abs(seconds - 3.45) < 1.01 / hz);
+      assert.equal(m.exhibit, 1);
+    }
+  }
 });

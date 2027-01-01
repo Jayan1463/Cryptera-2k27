@@ -140,33 +140,36 @@ export function fittings(
   }
   if (SECTION_ORDER[i] === 'register') {
     parent.add(postOwl());
-    for (let k = 0; k < 18; k++) {
-      const bird = new T.BufferGeometry();
-      bird.setAttribute(
-        'position',
-        new T.Float32BufferAttribute(
-          [
-            0, 0, -0.6, 0, 0.12, 0.4, -0.56, 0.2, 0.36, 0, 0, -0.6, 0.56, 0.2,
-            0.36, 0, 0.12, 0.4, 0, 0, -0.6, 0, -0.12, 0.34, 0, 0.12, 0.4,
-          ],
-          3,
-        ),
-      );
-      bird.setAttribute(
-        'uv',
-        new T.Float32BufferAttribute(
-          [
-            0.5, 0.04, 0.5, 0.95, 0.05, 0.87, 0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
-            0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
-          ],
-          2,
-        ),
-      );
-      bird.computeVertexNormals();
-      const letter = new T.Mesh(
-        bird,
-        new T.MeshStandardMaterial({ map: vellum, side: T.DoubleSide }),
-      );
+    const bird = new T.BufferGeometry();
+    bird.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        [
+          0, 0, -0.6, 0, 0.12, 0.4, -0.56, 0.2, 0.36, 0, 0, -0.6, 0.56, 0.2,
+          0.36, 0, 0.12, 0.4, 0, 0, -0.6, 0, -0.12, 0.34, 0, 0.12, 0.4,
+        ],
+        3,
+      ),
+    );
+    bird.setAttribute(
+      'uv',
+      new T.Float32BufferAttribute(
+        [
+          0.5, 0.04, 0.5, 0.95, 0.05, 0.87, 0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
+          0.5, 0.04, 0.95, 0.87, 0.5, 0.95,
+        ],
+        2,
+      ),
+    );
+    bird.computeVertexNormals();
+    const letters = new T.InstancedMesh(
+      bird,
+      new T.MeshStandardMaterial({ map: vellum, side: T.DoubleSide }),
+      18,
+    );
+    letters.userData.action = 'shelf';
+    const letter = new T.Object3D();
+    for (let k = 0; k < letters.count; k++) {
       letter.position.set(
         3.4 * Math.sin(k * 1.36),
         2 + k * 0.26,
@@ -174,9 +177,10 @@ export function fittings(
       );
       letter.rotation.y = k * 1.36;
       letter.rotation.z = Math.sin(k) * 0.45;
-      letter.userData.action = 'shelf';
-      parent.add(letter);
+      letter.updateMatrix();
+      letters.setMatrixAt(k, letter.matrix);
     }
+    parent.add(letters);
   }
 }
 

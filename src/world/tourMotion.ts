@@ -20,7 +20,7 @@ type State =
 
 // The camera crosses the castle only while the guide is fully absent.
 // Equal speed both ways. Reserve the last 14% for clearing the smoke.
-const transformSeconds = 1.5;
+const transformSeconds = 1.1;
 export const smokeOnly = .86;
 export function smokeFront(phase: number) {
   // Linear travel over the 1.924-unit rig, with a small margin for noise.
@@ -48,8 +48,20 @@ export class TourMotion {
   private startZ = 0;
   private startPhase = 0;
   smoke = 0;
+  // Ease the view and exhibits independently of the short smoke tail.
+  // Reversing the same progress keeps both continuous on a quick scroll back.
   get lift() {
-    return smooth(this.smoke, smokeOnly, 1);
+    return M.smootherstep(this.smoke, .58, 1);
+  }
+  get exhibit() {
+    return 1 - M.smootherstep(this.smoke, .26, .98);
+  }
+  get panel() {
+    if (!this.travel || !this.duration) return 'settled';
+    const elapsed = this.phase * this.duration;
+    if (this.duration - elapsed <= (this.intro ? .5 : .78)) return 'arriving';
+    if (!this.intro && elapsed < .3 && this.startPhase < .6) return 'leaving';
+    return 'crossing';
   }
   get concealed() {
     return this.smoke >= smokeOnly;
@@ -62,7 +74,6 @@ export class TourMotion {
   home = 1;
   private startHome = 1;
   z = 11.2;
-
 
   compression = 0;
 

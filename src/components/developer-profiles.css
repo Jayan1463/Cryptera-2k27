@@ -1,158 +1,148 @@
-#developers .ruby {
-  --dye: #8c1f37;
-}
-#developers .sapphire {
-  --dye: #174b96;
-}
-#developers .emerald {
-  --dye: #17633b;
-}
-
 #developers .architect {
-  --corner: 22px;
   position: relative;
-  isolation: isolate;
-  container-type: inline-size;
-  overflow: clip;
-  padding: 30px 6% 24px;
-  color: #ffe1a1;
-  border-radius: var(--corner);
-  box-shadow: 0 15px 28px #0009;
+  width: min(100%, 46svh, 380px);
+  aspect-ratio: 7 / 9;
+  margin-inline: auto;
+  box-shadow: none;
 }
-/* Cut the foil rim and the inset cover separately so the shadow can extend out. */
-#developers .architect::before,
-#developers .architect::after {
-  content: '';
-  z-index: -1;
-}
-#developers .architect::before,
-#developers .architect::after {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(
-    var(--corner) 0,
-    calc(100% - var(--corner)) 0,
-    100% var(--corner),
-    100% calc(100% - var(--corner)),
-    calc(100% - var(--corner)) 100%,
-    var(--corner) 100%,
-    0 calc(100% - var(--corner)),
-    0 var(--corner)
-  );
-  pointer-events: none;
-}
-#developers .architect::before {
-  background: linear-gradient(
-    125deg,
-    #92501c,
-    #ffdf94 18%,
-    #95572b 40%,
-    #ffe8ad 62%,
-    #8c5428 89%,
-    #ffefab
-  );
-}
-#developers .architect::after {
-  --corner: 21px;
-  inset: 2px;
-  background:
-    url('./developer-frame.svg') center/100% 100% no-repeat,
-    radial-gradient(ellipse at 50% 28%, transparent 8%, #080815d9 76%),
-    url('/binding.webp') center/cover,
-    var(--dye);
-  background-blend-mode: normal, normal, soft-light, normal;
-  box-shadow: inset 0 0 22px #0c040da8;
-}
-#developers .portrait-dial {
-  position: relative;
-  width: min(96%, 260px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  margin-bottom: 18px;
-}
-#developers .portrait-ring {
+#developers .architect canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  color: #f5ce83;
+  pointer-events: none;
 }
-#developers .member-portrait {
-  width: 76%;
-  aspect-ratio: 1;
-  margin: 0;
-  box-shadow:
-    0 0 0 2px #301a10,
-    0 0 20px #ffd47060;
+.developer-shield {
+  container-type: inline-size;
+  color: #ffe3a4;
+  text-align: center;
+  text-shadow: 0 2px 4px #090302;
 }
-#developers .crest {
+.developer-shield h3,
+.developer-shield .card-role,
+.developer-shield .developer-socials,
+.developer-shield .profile-action {
   position: absolute;
-  bottom: 0;
+  left: 50%;
+  translate: -50% -50%;
+  margin: 0;
+  white-space: nowrap;
+}
+.developer-shield h3 {
+  top: 62%;
+  color: #fff0c3;
+  font: bold 7.45cqw/1.15 var(--font-body);
+}
+.developer-shield h3.long-name { font-size: 6.9cqw; }
+.developer-shield .card-role {
+  top: 68%;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  font: bold 3.7cqw/1.2 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .22em;
+}
+.developer-shield .card-role::before,
+.developer-shield .card-role::after {
+  content: '';
+  width: 6.5cqw;
+  height: 1.5cqw;
+  background: linear-gradient(90deg, #ffda89, #aa6a2b);
+  clip-path: polygon(0 50%, 18% 0, 34% 42%, 100% 42%, 100% 58%, 34% 58%, 18% 100%);
+}
+.developer-shield .card-role::after { scale: -1 1; }
+.developer-shield .developer-socials,
+.developer-shield .channels {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.developer-shield .developer-socials { top: 74.5%; z-index: 2; }
+.developer-shield .channels {
+  gap: 1.5cqw;
+}
+.developer-shield .channels::before,
+.developer-shield .channels::after {
+  content: '';
+  width: 7cqw;
+  height: .32cqw;
+  background: linear-gradient(90deg, transparent, #edbd6c99);
+}
+.developer-shield .channels::after { scale: -1 1; }
+.developer-shield .developer-socials a {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 3px double #ffdc86;
-  background: radial-gradient(at 50% 15%, var(--dye), #100e17 95%);
-  box-shadow:
-    0 3px 10px #05020a,
-    0 0 12px #ffc86255;
+  height: 11cqw;
+  width: 14cqw;
+  min-height: 0;
+  pointer-events: auto;
 }
-#developers .architect h3 {
-  color: #fff0cb;
-  font:
-    700 clamp(23px, 2.25vw, 32px)/1.15 'Almendra',
-    serif;
-  text-shadow: 0 2px 5px #000;
-  margin: 4px 0 14px;
+.developer-shield .developer-socials svg { width: 6.8cqw; height: 6.8cqw; }
+.developer-shield .developer-socials a:is(:hover,:focus-visible) {
+  color: #fff9dc;
+  background: radial-gradient(closest-side, #ffbd5b59, transparent);
+  filter: drop-shadow(0 0 5px #ffb95f);
 }
-#developers .architect .ribbon {
-  position: relative;
-  overflow: hidden;
-  margin: auto 0 8px;
-  border-color: #fad187;
-  background:
-    linear-gradient(180deg, #fff2, transparent 48%, #0003), var(--dye);
-  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+.developer-shield .profile-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+  top: 82.6%;
+  pointer-events: auto;
+  width: 41cqw;
+  height: 9.6cqw;
+  background: linear-gradient(110deg,#bb7f3a,#ffeaba 38%,#d9a65c 72%,#fff0c2);
+  clip-path: polygon(9% 0,91% 0,100% 50%,91% 100%,9% 100%,0 50%);
+  isolation: isolate;
+  font: bold 5cqw/1 var(--font-body);
+  letter-spacing: .02em;
 }
-#developers .architect .ribbon::before,
-#developers .architect .ribbon::after {
-  content: '✦';
+.developer-shield .profile-action svg { width: 4.4cqw; height: 4.4cqw; }
+.developer-shield .profile-action::before {
+  content: '';
   position: absolute;
-  color: #ffdb8c;
+  inset: .47cqw;
+  z-index: -1;
+  clip-path: inherit;
+  background: linear-gradient(180deg, #422a18, #170e0a 62%, #301b0c);
+  box-shadow: inset 0 .5cqw #ffda8d35;
 }
-#developers .ribbon::before {
-  left: 9%;
+.developer-shield .open-architect {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: pointer;
 }
-#developers .ribbon::after {
-  right: 9%;
+.developer-shield .open-architect:is(:hover,:focus-visible) .profile-action,
+.developer-shield a.profile-action:is(:hover,:focus-visible) {
+  color: #2e1606;
+  background: #fff0b9;
+  text-shadow: none;
 }
-#developers .channels {
-  gap: 0 14px;
-  color: #ffe0a5;
+.developer-shield .open-architect:is(:hover,:focus-visible) .profile-action::before,
+.developer-shield a.profile-action:is(:hover,:focus-visible)::before {
+  background: linear-gradient(#ffeec3, #e4af5e);
 }
-#developers .channels a {
-  min-height: 44px;
-  text-underline-offset: 4px;
-  text-decoration-color: #e4af6288;
+@media (max-width: 960px), (max-height: 590px) {
+  .portrait-names .developer-socials { display: none; }
+  .portrait-names .profile-action { top: 79%; font-size: 7cqw; width: 51cqw; height: 14cqw; }
+  .portrait-names .card-role { display: none; }
+  .portrait-names h3 { top: 65%; }
 }
-#developers .channels a:hover {
-  color: white;
+@container (width < 280px) {
+  #developers .developer-socials a { width: 16cqw; }
+  #developers .developer-socials svg { width: 7.5cqw; height: 7.5cqw; }
 }
-@container (max-width: 246px) {
-  #developers .channels {
-    column-gap: 8px;
-    padding-bottom: 16px;
-  }
-  #developers .architect .ribbon {
-    font-size: 16px;
-  }
+.developer-shield .open-architect:focus-visible {
+  outline: 2px solid #fff0cb;
+  outline-offset: 4px;
 }
-#developers .orbit-light {
-  filter: drop-shadow(0 0 4px #ffbd36);
-}
+#developers .portrait-ring { position: absolute; color: #f5ce83; }
 
 /* Keep the three enamel colours visible against the night sky. */
 #developers.chapter {
@@ -186,39 +176,9 @@
   max-width: 352px;
   margin: auto;
 }
-#developers .triptych[data-solo] .architect {
-  box-shadow: 0 12px 50px color-mix(in srgb, var(--dye) 56%, transparent);
-}
-#developers .member-portrait:has(.monogram) {
-  background: radial-gradient(ellipse at 50% 25%, var(--dye), #100e17 90%);
-}
-#developers .monogram {
-  font: 400 24cqw var(--font-display);
-  color: #ffdf94;
-}
 @media (max-height: 800px), (max-width: 760px) {
-  #developers .portrait-dial { width: min(90%, 24svh, 220px); }
-  #developers .architect { padding-block: 20px; }
-  #developers .crest { width: 36px; height: 36px; }
-  #developers .crest svg { width: 20px; }
   #developers .chapter-inner > h2 { font-size: clamp(28px, 4.5vw, 42px); margin-bottom: 12px; }
   #developers .crest-switch { margin-bottom: 6px; }
-}
-#developers .member-portrait:has(.monogram) { display: grid; place-items: center; }
-#developers .member-portrait:has(.monogram) img {
-  position: absolute;
-  inset: 0;
-}
-#developers .open-architect {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  z-index: 2;
-}
-#developers .open-architect:focus-visible {
-  outline: 2px solid #fff0cb;
-  outline-offset: 4px;
 }
 #developers .chapter-inner {
   position: relative;
@@ -280,12 +240,6 @@ body:has(main#main-content[data-room="developers"]) .backworld {
   max-width: none;
   white-space: nowrap;
 }
-#developers .member-portrait:has(.monogram) img {
-  opacity: 0;
-  mask-image: radial-gradient(closest-side, black 79%, #000a 95%, #0003);
-}
-#developers .member-portrait img[data-ready] { opacity: 1; }
-#developers .emerald .member-portrait img { object-position: 50% 45%; }
 @media (min-width: 971px) {
   body main#main-content[data-room="developers"]:has(#developers) {
     width: min(92vw, 1340px);
@@ -299,17 +253,13 @@ body:has(main#main-content[data-room="developers"]) .backworld {
     font-size: clamp(34px, min(4vw, 6vh), 62px);
     margin-bottom: 12px;
   }
-  #developers .portrait-dial { width: min(92%, 26vh, 250px); }
-  #developers .architect { padding-block: 22px; }
   #developers .crest-switch { margin-bottom: 8px; }
 }
 @media (max-height: 650px) and (orientation: portrait) {
+  #main-content[data-room] #developers.chapter { padding-top: 10px; }
+  #developers .architect { width: min(100%, 39svh); }
   #developers .chapter-inner > h2 { font-size: 23px; margin-bottom: 0; }
   #developers .chapter-inner > h2::after { margin: 4px auto; }
-  #developers .portrait-dial { width: 21svh; margin-bottom: 4px; }
-  #developers .architect .ribbon { margin-bottom: 0; padding-block: 4px; }
-  #developers .architect h3 { margin-bottom: 6px; }
-  #developers .architect { padding-block: 13px; }
 }
 
 /* Keep shared programme effects off the developer cards. */
@@ -317,4 +267,26 @@ body:has(main#main-content[data-room="developers"]) .backworld {
 #developers *, #developers *::before, #developers *::after {
   animation: none;
   transition: none;
+}
+
+/* Stagger the three shields like the castle. Keep individual profiles still. */
+@media (min-width: 761px) {
+  #developers .triptych:not([data-solo]) { padding-top: min(4svh, 34px); }
+}
+html:not(.still) #developers .triptych:not([data-solo]) > .architect {
+  animation: developer-float 4.6s ease-in-out infinite;
+  transition: transform .3s ease-out;
+  &:first-child { animation-delay: -1.8s; }
+  &:nth-child(2) {
+    animation-delay: -.9s;
+    @media (min-width: 761px) { --lift: -3.3%; }
+  }
+  &:is(:hover, :focus-within) {
+    transform: translateY(-1.5%);
+    animation-play-state: paused;
+  }
+}
+@keyframes developer-float {
+  0%, 100% { translate: 0 calc(var(--lift, 0%) + .8%); }
+  50% { translate: 0 calc(var(--lift, 0%) - 2.8%); }
 }

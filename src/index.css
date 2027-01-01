@@ -4,7 +4,7 @@
   --hall-art: url('/phone/academy.webp');
   --vellum-art: url('/vellum.webp');
 }
-@media (max-width: 970px) {
+@media (width <= 970px), (resolution < 1.4dppx) {
   :root {
     --vellum-art: url('/phone/vellum.webp');
   }

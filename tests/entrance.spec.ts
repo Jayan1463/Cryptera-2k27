@@ -55,6 +55,11 @@ test('invitation, castle, soundtrack and reload', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test('accessible programme, search and bookmarks', async ({ page }) => {
+  const castleRequests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/world\/|\/assets\/World-/.test(path)) castleRequests.push(path);
+  });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.locator('.programme-link').click();
@@ -74,4 +79,5 @@ test('accessible programme, search and bookmarks', async ({ page }) => {
   await page.locator('[data-volume=Flagship]').click();
   await page.locator('#library [data-event=chess]').click();
   await expect(page.getByRole('button', { name: 'Bookmarked' })).toBeVisible();
+  expect(castleRequests).toEqual([]);
 });

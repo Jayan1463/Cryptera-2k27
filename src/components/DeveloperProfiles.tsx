@@ -1,14 +1,71 @@
-import { useState } from 'react';
-import { Sun, MoonStar, Leaf, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { developers } from '../data/programme';
-import { MemberDetails, MemberPortrait } from './MemberProfile';
+import { DeveloperCaption } from './DeveloperCaption';
+import { portraits } from '../data/developerPortraits';
+import { fireLayer } from '../world/fireLayer';
+import { cardWidth, cardHeight, drawCard } from '../world/cardArt';
 import './developer-profiles.css';
 
-const crests = {
-  'Sri Shankar N': { icon: Sun, tone: 'ruby' },
-  'Mrithyunjayan M': { icon: MoonStar, tone: 'sapphire' },
-  'Sanjay R': { icon: Leaf, tone: 'emerald' },
-};
+function PortraitCard({ index }: { index: number }) {
+  const fire = useRef<HTMLCanvasElement>(null);
+  const surface = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const c = surface.current!.getContext('2d')!;
+    drawCard(c, index);
+    const photo = new Image();
+    photo.onload = () => drawCard(c, index, photo);
+    photo.src = '/portraits/' + portraits[index].file + '.webp';
+    const layer = fire.current!;
+    const firePainter = fireLayer(layer, index);
+    let frame = 0;
+    const update = (time: number) => {
+      firePainter.draw(time / 1000);
+      frame = requestAnimationFrame(update);
+    };
+    let visible = false;
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      if (!visible) return;
+      if (document.documentElement.classList.contains('still')) firePainter.draw(0);
+      else frame = requestAnimationFrame(update);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(layer);
+    const motion = new MutationObserver(sync);
+    motion.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => {
+      observer.disconnect();
+      motion.disconnect();
+      cancelAnimationFrame(frame);
+      firePainter.dispose();
+      photo.onload = null;
+    };
+  }, [index]);
+  return (
+    <>
+      <canvas
+        ref={surface}
+        width={cardWidth}
+        height={cardHeight}
+        aria-hidden="true"
+      />
+      <canvas
+        ref={fire}
+        className="card-fire"
+        width={cardWidth / 2}
+        height={cardHeight / 2}
+        aria-hidden="true"
+      />
+    </>
+  );
+}
 
 function Astrolabe() {
   return (
@@ -72,52 +129,32 @@ export function DeveloperProfiles({ initial }: { initial: number | null }) {
       >
         {developers.map((p, index) => {
           if (selected !== null && selected !== index) return null;
-          const { icon: Crest, tone } =
-            crests[p.name as keyof typeof crests] ?? crests['Sri Shankar N'];
           return (
-            <article
-              key={p.name}
-              className={`profile architect ${tone}`}
-            >
-              <div className="portrait-dial">
-                <Astrolabe />
-                {selected === null && (
-                  <button
-                    className="open-architect"
-                    aria-label={'View ' + p.name + '’s profile'}
-                    onClick={() => {
-                      select(index);
-                      requestAnimationFrame(() => {
-                        const heading = document.querySelector<HTMLElement>(
-                          '#developers-heading',
-                        );
-                        heading?.scrollIntoView({
-                          block: 'start',
-                          behavior: 'instant',
+            <article key={p.name} className="architect developer-shield">
+              <PortraitCard index={index} />
+              <DeveloperCaption
+                index={index}
+                onOpen={
+                  selected === null
+                    ? () => {
+                        select(index);
+                        requestAnimationFrame(() => {
+                          document
+                            .getElementById('developers-heading')
+                            ?.scrollIntoView({
+                              block: 'start',
+                              behavior: 'instant',
+                            });
+                          document
+                            .querySelector<HTMLButtonElement>(
+                              '.crest-switch button:nth-child(2)',
+                            )
+                            ?.focus({ preventScroll: true });
                         });
-                        document
-                          .querySelector<HTMLButtonElement>(
-                            '.crest-switch button:nth-child(2)',
-                          )
-                          ?.focus({ preventScroll: true });
-                      });
-                    }}
-                  />
-                )}
-                <MemberPortrait
-                  p={p}
-                  initials={p.name
-                    .split(' ')
-                    .map((word) => word[0])
-                    .join('')}
-                />
-                <span className="crest" aria-hidden="true">
-                  <Crest size={24} strokeWidth={1.5} />
-                </span>
-              </div>
-              <h3>{p.name}</h3>
-              <div className="ribbon">{p.role}</div>
-              <MemberDetails p={p} />
+                      }
+                    : undefined
+                }
+              />
             </article>
           );
         })}

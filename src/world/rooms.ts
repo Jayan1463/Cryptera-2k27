@@ -2,6 +2,7 @@ import { developerFrame, skyChart } from './celestial';
 import { tour } from '../data/tour';
 import { passScroll } from './passScroll';
 import { fittings } from './fittings';
+import { batchFittings } from './staticBatches';
 import * as T from 'three';
 import { paint, standard, structure, glass, halo, rise, pitch } from './stone';
 import { FACULTY_PORTRAITS, SECTION_ORDER } from '../data/symposiumData';
@@ -43,15 +44,6 @@ const libraryBooks = volumes.map((volume, index) => ({
 }));
 export const items = (i: number) => SECTION_ORDER[i] === 'library' ? libraryBooks : [];
 export type RoomItem = ReturnType<typeof items>[number];
-export const models = [
-  'door',
-  'candle',
-  'statue',
-  'wizard',
-  'books',
-  'shelf',
-  'desk',
-];
 export type Assets = Record<string, GLTF>;
 const brass = new T.MeshStandardMaterial({
   color: 0xe7a94e,
@@ -256,8 +248,7 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
         );
         stick.children[0].position.x = 0;
         stick.userData.action = 'light';
-        torches.push(stick);
-        place(stick, new T.Sprite(warm), 0, 0.82, 0, 2.05);
+        torches.push(place(stick, new T.Sprite(warm), 0, 0.82, 0, 2.05));
         shadow(wall, s * 3.08, 0, z, 1.5);
       }
       for (const z of [-10.1, -4, 2]) {
@@ -515,7 +506,6 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
       developers.forEach((_, j) => {
         const frame = icon(j, (j - 1) * 1.96, j === 1 ? 2.26 : 1.58, 0);
         developerFrame(frame, j);
-        shadow(props, frame.position.x, 0, 0, 1.55);
       });
     }
     if (SECTION_ORDER[i] === 'owl-tower') {
@@ -591,6 +581,8 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
     }
     return {
       space,
+      updateWall: batchFittings(wall),
+      updateShelves: i === 1 ? batchFittings(props) : undefined,
       doors,
       flames,
       updateCandles,
