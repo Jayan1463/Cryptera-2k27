@@ -1,5 +1,4 @@
-import compression from 'compression';
-import { constants } from 'node:zlib';
+import { staticDelivery } from './staticDelivery.ts';
 import express from 'express';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -88,11 +87,7 @@ app.post('/api/registration', express.json({ limit: '8kb' }), (req, res) => {
   }
   res.status(201).json({ passId, createdAt });
 });
-// Keep the branded cold load within budget using the existing Brotli encoder.
-app.use(
-  compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } } }),
-);
-app.use(express.static('dist'));
+app.use(staticDelivery('dist'));
 const fail: express.ErrorRequestHandler = (_err, _req, res, _next) => {
   res.sendStatus(500);
 };

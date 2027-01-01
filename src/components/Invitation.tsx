@@ -1,3 +1,4 @@
+import { paperPath } from '../world/delivery';
 import { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, ChevronRight } from 'lucide-react';
 import { preference, remember } from './Hall';
@@ -44,12 +45,14 @@ export function Sigil({ size = 48 }: { size?: number }) {
 }
 
 export function Invitation({
+  prepare,
   ready,
   programme,
   still,
   finish,
   sound,
 }: {
+  prepare: () => void;
   ready: boolean;
   programme: () => void;
   still: boolean;
@@ -143,7 +146,9 @@ export function Invitation({
           className="letter"
           aria-label="Break the seal"
           disabled={opening}
+          onPointerDown={prepare}
           onClick={() => {
+            prepare();
             sound(music);
             academyAudio.unseal();
             open(true);
@@ -154,7 +159,7 @@ export function Invitation({
             style={{ visibility: paperReady ? 'visible' : 'hidden' }}
           >
             <img
-              src={matchMedia('(max-width: 970px)').matches ? '/phone/invitation.webp' : '/invitation.webp'}
+              src={paperPath + 'invitation.webp'}
               alt=""
               decoding="sync"
               onLoad={() => setPaperReady(true)}

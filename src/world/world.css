@@ -12,17 +12,25 @@
   touch-action: none;
   cursor: grab;
 }
-.veil {
-  transition: opacity 0.48s;
+.veil,
+.travel-shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, #040712ed, #050915a6 29%, transparent 63%),
-    linear-gradient(#04070fc7, transparent 22%, transparent 73%, #03060eeb);
+  transition: opacity .42s ease;
 }
-.veil.transit {
-  opacity: 0.18;
+.travel-shade {
+  opacity: 0;
+  background: linear-gradient(0deg, #060711f2, transparent 22%);
+}
+.journey3d:is([data-presentation='leaving'], [data-presentation='crossing']) .travel-shade,
+.journey3d.roaming .travel-shade {
+  opacity: 1;
+}
+.veil.transit,
+.journey3d.roaming .veil {
+  opacity: 0;
+  transition-duration: .26s;
 }
 .inscription {
   position: absolute;
@@ -31,11 +39,25 @@
   translate: 0 -46%;
   max-width: 50vw;
   pointer-events: none;
-  transition: opacity 0.32s;
 }
-.inscription.moving {
+.journey3d :is(.inscription, .astrolabe, button.roam) {
+  transition: opacity .4s ease, transform .5s cubic-bezier(.22,.72,.22,1);
+}
+.journey3d[data-presentation='leaving'] :is(.inscription, .astrolabe, button.roam),
+.journey3d[data-presentation='crossing'] :is(.inscription, .astrolabe, button.roam) {
   opacity: 0;
+  pointer-events: none;
+}
+.journey3d[data-presentation='leaving'] :is(.inscription, .astrolabe, button.roam) {
+  transform: translateY(-7px);
+  transition-duration: .21s;
+}
+.journey3d[data-presentation='crossing'] :is(.inscription, .astrolabe, button.roam) {
+  transform: translateY(14px);
   visibility: hidden;
+  transition: none;
+}
+.still .journey3d :is(.inscription, .astrolabe, button.roam, .veil, .travel-shade) {
   transition: none;
 }
 .inscription button,
@@ -271,15 +293,6 @@ body:has(.journey3d) .sky {
   }
 }
 @media (max-aspect-ratio: 95/100) {
-  .veil {
-    background: linear-gradient(
-      #030512b3,
-      transparent 21% 38%,
-      #0608117a 51%,
-      #050810ed 76%,
-      #050913
-    );
-  }
   .inscription {
     top: auto;
     bottom: 13%;
@@ -402,9 +415,6 @@ body:has(.journey3d) .sky {
   padding: 10px 22px;
   background: #080b13cc;
 }
-.roaming .veil {
-  opacity: 0.23;
-}
 .roaming .stops {
   display: none;
 }
@@ -484,11 +494,6 @@ body:has(.journey3d) .sky {
   --veil-edge: 26%;
   --veil-end: 37%;
 }
-.journey3d .veil.transit,
-.journey3d.roaming .veil {
-  opacity: 1;
-  background: linear-gradient(0deg, #060711f2, transparent 22%);
-}
 .journey3d .inscription {
   text-shadow:
     0 2px 5px #050407,
@@ -554,6 +559,19 @@ body:has(.journey3d) .sky {
   font: 700 58px Almendra, Georgia, serif;
   fill: #fff3ce;
   text-shadow: 0 2px 4px #160800;
+}
+.portrait-names .card-role {
+  font: 600 25px Georgia, serif;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  fill: #ffdfa5;
+}
+@media (max-width: 600px) {
+  .portrait-names .card-role { display: none; }
+  .portrait-names .card-name {
+    font-size: 67px;
+    transform: translateY(27px);
+  }
 }
 .portrait-names,
 .cover-labels {
@@ -1055,7 +1073,11 @@ body:has(.journey3d) .sky {
   }
   [data-phone] .journey3d .inscription .volumes span { text-wrap: balance; }
   [data-phone] .journey3d .inscription .commands button { min-height: 46px; }
+  /* On phones Skip shares the action row with the incoming room controls. */
   [data-phone] .journey3d .deck[data-travelling] .directions {
+    display: none;
+  }
+  [data-phone] .journey3d[data-presentation='crossing'] .deck[data-travelling] .directions {
     display: flex;
     min-width: 110px;
     bottom: 48px;

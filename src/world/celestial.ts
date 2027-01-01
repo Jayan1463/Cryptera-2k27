@@ -1,187 +1,105 @@
 import * as T from 'three';
+import { cardScene } from './cardArt';
 import { paint } from './stone';
 
 const tau = Math.PI * 2;
-const gems = [
-  ['#8c1f37', '#ff935e'],
-  ['#174b96', '#8bdcff'],
-  ['#17633b', '#89ffcb'],
+const suits = [
+  ['#8e2039', '#ff9658'],
+  ['#193b85', '#79d7ff'],
+  ['#075549', '#66f7bc'],
 ];
 
 export const portraitWidth = 1.87;
+export const portraitNameY = 596;
 const portraits = ['shankar', 'mrithyunjayan', 'sanjay'];
 
-// Paint a matched set of carved frames once. The clear space outside the
-// scrollwork lets the room show through between the crown and the ribbon.
+// The photo, corner suit and star chart share one texture per card.
 function mount(
   c: CanvasRenderingContext2D,
   index: number,
   photo?: HTMLImageElement,
 ) {
-  const [ink, jewel] = gems[index];
+  const [ink, light] = suits[index];
   c.clearRect(0, 0, 560, 760);
-  const gold = c.createLinearGradient(45, 0, 430, 650);
-  [
-    '#854014',
-    '#fff2af',
-    '#ca8735',
-    '#ffdf85',
-    '#8c461c',
-    '#ffe298',
-    '#b16c29',
-    '#ffedb1',
-  ].forEach((color, i) => gold.addColorStop(i / 7, color));
-  const metal = c.createLinearGradient(0, 0, 560, 0);
-  [
-    '#703314',
-    '#ffd080',
-    '#a15c22',
-    '#fff1ad',
-    '#a15c22',
-    '#ffd080',
-    '#703314',
-  ].forEach((color, i) => metal.addColorStop(i / 6, color));
-  const dark = '#2a1009';
-  const velvet = c.createLinearGradient(0, 627, 0, 725);
-  velvet.addColorStop(0, '#130d1c');
-  velvet.addColorStop(0.45, ink);
-  velvet.addColorStop(1, '#100917');
-  const stroke = (
-    path: Path2D,
-    color: string | CanvasGradient,
-    width: number,
-  ) => {
-    c.lineWidth = width;
+  c.save();
+  const card = new Path2D(
+    'M56 26H504L544 66V694L504 734H56L16 694V66Z',
+  );
+  const foil = c.createLinearGradient(0, 60, 490, 710);
+  ['#fff1bf', light, '#fff1bd', '#b78c51', '#fff2c9', light].forEach(
+    (color, i) => foil.addColorStop(i / 5, color),
+  );
+  const stroke = (path: Path2D, color: string | CanvasGradient, width: number) => {
     c.strokeStyle = color;
+    c.lineWidth = width;
     c.stroke(path);
   };
-  const surround = new Path2D(
-    'M67 579V220 Q67 148 134 135 Q205 118 280 70 Q355 118 426 135 Q493 148 493 220 V579 Z',
-  );
-  c.fillStyle = '#180d13';
-  c.fill(surround);
-  for (const [width, finish] of [
-    [66, dark],
-    [59, gold],
-    [45, '#592e18'],
-    [39, metal],
-    [29, ink],
-    [18, '#32170e'],
-    [11, gold],
-  ] as const)
-    stroke(surround, finish, width);
-  if (photo) {
-    c.save();
-    c.clip(surround);
-    c.drawImage(photo, 56, 132, 448, 448);
-    const shade = c.createRadialGradient(280, 340, 105, 280, 340, 268);
-    shade.addColorStop(0, '#200c0300');
-    shade.addColorStop(1, '#1a0903a6');
-    c.fillStyle = shade;
-    c.fill(surround);
-    c.restore();
-    stroke(surround, gold, 9);
-  }
-  // A curved lintel masks the top edge of the square photograph.
-  const arch = new Path2D(
-    'M67 221Q67 148 134 135Q205 118 280 70Q355 118 426 135Q493 148 493 221Q280 55 67 221Z',
-  );
+  c.shadowColor = light;
+  c.shadowBlur = 15;
+  c.shadowOffsetY = 0;
   c.fillStyle = ink;
-  c.fill(arch);
-  stroke(arch, gold, 8);
-  const diamond = (x: number, y: number, r: number) => {
+  c.fill(card);
+  c.shadowColor = 'transparent';
+  c.clip(card);
+  if (photo) cardScene(c, index, photo);
+
+  // Blend the shoulders into a night sky, leaving the face in natural light.
+  const wash = c.createLinearGradient(0, 342, 0, 734);
+  wash.addColorStop(0, ink + '00');
+  wash.addColorStop(.33, ink + '88');
+  wash.addColorStop(.54, ink);
+  wash.addColorStop(.86, '#0c1025');
+  wash.addColorStop(1, '#101428');
+  c.fillStyle = wash;
+  c.fillRect(16, 342, 528, 392);
+  const stars = new Path2D();
+  for (let n = 0; n < 65; n++) {
+    const x = 280 + 267 * Math.sin(n * 7.3 + index);
+    const y = 493 + (n * 73) % 248;
+    if (y > 553 && y < 690 && Math.abs(x - 280) < 225) continue;
+    stars.rect(x, y, n % 4 ? 3 : 5, n % 4 ? 3 : 5);
+  }
+  c.fillStyle = '#fff4d7ac';
+  c.fill(stars);
+  // Inlaid foil catches the light around each beveled corner.
+  stroke(card, '#070e23', 28);
+  stroke(card, foil, 16);
+  for (const side of [-1, 1]) {
     c.save();
-    c.translate(x, y);
-    const d = new Path2D('M0 -24L16 0L0 24L-16 0Z');
-    c.scale(r / 24, r / 24);
-    c.fillStyle = jewel;
-    c.fill(d);
-    stroke(d, dark, 9);
-    stroke(d, gold, 5);
-    c.fillStyle = '#ffffff99';
-    c.fill(new Path2D('M0 -18L0 0H-11Z'));
-    c.restore();
-  };
-  for (const mirror of [false, true]) {
-    c.save();
-    if (mirror) {
-      c.translate(560, 0);
-      c.scale(-1, 1);
-    }
-    for (const shape of [
-      'M48 260C35 172 10 145 42 116C68 92 103 112 88 136C77 154 53 145 65 127',
-      'M45 176C93 85 173 137 228 56C202 133 130 110 155 78C169 61 194 77 178 90',
-      'M53 432C39 532 6 556 33 594Q54 621 91 594C128 568 91 530 76 555Q67 571 88 574',
-      'M78 595Q114 554 168 579Q204 603 237 589',
-    ]) {
-      const curl = new Path2D(shape);
-      stroke(curl, dark, 18);
-      stroke(curl, gold, 11);
-      stroke(curl, '#fff1b6', 2);
-    }
-    c.fillStyle = gold;
-    c.fill(
-      new Path2D(
-        'M48 121Q14 94 48 52Q80 94 48 121 M49 155Q97 147 115 88Q70 94 49 155 M46 510Q17 495 18 455Q53 471 46 510 M60 584Q79 497 140 521Q86 532 60 584',
-      ),
-    );
-    for (let i = 0; i < 18; i++) {
-      c.beginPath();
-      c.arc(47, 238 + i * 14, 3.8, 0, tau);
-      c.fill();
-    }
-    diamond(48, 99, 22);
-    diamond(47, 356, 32);
-    diamond(48, 578, 24);
+    c.translate(280, 0);
+    c.scale(side, 1);
+    stroke(new Path2D('M0 45H212L245 78V482L214 512H57L35 526H0 M245 508V684L212 716H0'), foil, 2);
+    c.fillStyle = foil;
+    c.fill(new Path2D('M250 70L250 191L242 135L235 79L180 43L219 43Z M245 596V687L211 718H111L202 706L231 678Z'));
+    c.fill(new Path2D('M234 510L244 498L234 553L225 522L155 532L192 521Z M26 511L72 500L54 508Z'));
     c.restore();
   }
-  // Each crest uses the same emblem and enamel as its profile card.
+  c.fillStyle = '#ffefbd';
+  c.fill(new Path2D('M280 476L288 501L312 508L288 515L280 540L272 515L248 508L272 501Z'));
+  c.fillStyle = ink;
+  c.fill(new Path2D('M280 496L285 508L280 520L275 508Z'));
+  const suit = new Path2D('M35 96L94 37L153 96L94 155Z');
+  c.fill(suit);
+  stroke(suit, '#170c25', 12);
+  stroke(suit, foil, 7);
   c.save();
-  c.translate(280, 91);
-  for (let i = 0; i < 24; i++) {
-    c.rotate(tau / 24);
-    c.fillStyle = gold;
-    c.fill(new Path2D(i % 2 ? 'M-6 -52L0 -72L6 -52Z' : 'M-8 -52L0 -86L8 -52Z'));
-  }
-  const medallion = new Path2D();
-  medallion.arc(0, 0, 57, 0, tau);
-  c.fillStyle = ink;
-  c.fill(medallion);
-  stroke(medallion, dark, 14);
-  stroke(medallion, gold, 9);
-  c.fillStyle = '#fff0ad';
+  c.translate(94, 96);
+  c.fillStyle = '#fff1c1';
   if (index === 0) {
     c.beginPath();
-    c.arc(0, 0, 19, 0, tau);
+    c.arc(0, 0, 17, 0, tau);
     c.fill();
     for (let i = 0; i < 12; i++) {
       c.rotate(tau / 12);
-      c.fill(new Path2D('M-5 -24L0 -43L5 -24Z'));
+      c.fill(new Path2D('M-4 -21L0 -36L4 -21Z'));
     }
   } else if (index === 1) {
-    c.fill(
-      new Path2D(
-        'M-4 -36A36 36 0 1 0 36 5A32 32 0 0 1 -4 -36 M19 -36L23 -23L36 -19L23 -15L19 -2L15 -15L2 -19L15 -23Z',
-      ),
-    );
+    c.fill(new Path2D('M-4 -31A31 31 0 1 0 31 5A28 28 0 0 1 -4 -31 M17 -32L21 -21L32 -17L21 -13L17 -2L13 -13L2 -17L13 -21Z'));
   } else {
     c.fill(new Path2D('M-24 24Q-48 -20 31 -35Q42 29 -20 29L-33 39L18 -19Z'));
   }
   c.restore();
-  // Folded enamel nameplate, suspended beneath the portrait.
-  c.fillStyle = ink;
-  const tails = new Path2D(
-    'M3 655H557L532 695L557 734L443 720H117L3 734L28 695Z',
-  );
-  c.fill(tails);
-  stroke(tails, gold, 5);
-  const ribbon = new Path2D('M32 632Q280 609 528 632V718Q280 698 32 718Z');
-  c.fillStyle = velvet;
-  c.fill(ribbon);
-  stroke(ribbon, dark, 12);
-  stroke(ribbon, gold, 6);
-  diamond(280, 611, 24);
-  diamond(280, 714, 16);
+  c.restore();
 }
 
 export function developerFrame(group: T.Group, index: number) {
@@ -196,18 +114,29 @@ export function developerFrame(group: T.Group, index: number) {
       side: T.DoubleSide,
     }),
   );
-  // Sweep the reflected light over the metal only, never across a face.
+  // Keep the glint on the foil and the suit, clear of the photograph.
   const glint = { value: -1 };
+  const reflection = { value: new T.Vector3() };
+  group.userData.reflection = reflection.value;
   frame.material.onBeforeCompile = shader => {
     shader.uniforms.glint = glint;
-    shader.fragmentShader = 'uniform float glint;\n' + shader.fragmentShader.replace(
+    shader.uniforms.reflection = reflection;
+    shader.fragmentShader = 'uniform float glint; uniform vec3 reflection;\n' + shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `vec2 pixel = vec2(vMapUv.x, 1. - vMapUv.y) * vec2(560., 760.);
-       float arch = 138. + .0018 * pow(abs(pixel.x - 280.), 2.);
-       float rim = max(abs(pixel.x - 280.) - 212., max(arch - pixel.y, pixel.y - 578.));
-       float stripe = 1. - smoothstep(0., .095, abs(vMapUv.x + .4 * vMapUv.y - glint));
-       outgoingLight += vec3(1., .71, .32) * stripe * smoothstep(0., 6., rim)
-         * smoothstep(.14, .58, diffuseColor.r);
+       vec2 edge = abs(pixel - vec2(280., 380.));
+       float rim = max(max(edge.x - 236., edge.y - 326.), edge.x + edge.y - 547.);
+       vec2 corner = abs(pixel - vec2(94., 96.));
+       float suit = 1. - smoothstep(60., 65., corner.x + corner.y);
+       float border = max(smoothstep(-2., 2., rim), suit);
+       float detail = smoothstep(460., 510., pixel.y);
+       float foil = max(border, detail) * smoothstep(.13, .57, diffuseColor.r);
+       float sweep = vMapUv.x + .4 * vMapUv.y;
+       float stripe = 1. - smoothstep(0., .095, abs(sweep - glint));
+       float angle = sweep - .7 - reflection.x - reflection.y * .6;
+       vec3 prism = .55 + .45 * cos(12. * angle + vec3(0., 2., 4.));
+       outgoingLight += foil * (vec3(.8, .66, .42) * stripe + prism * reflection.z);
+       outgoingLight += detail * prism * .105 * reflection.z * (1. - smoothstep(0., .48, abs(angle)));
        #include <opaque_fragment>`,
     );
   };

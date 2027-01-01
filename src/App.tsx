@@ -25,7 +25,7 @@ import {
   mascotReducer,
   type MascotContext,
 } from './wizard/mascotStateMachine';
-const World = lazy(() => import('./world/World'));
+import { prepareCastle } from './world/delivery';
 import { OracleChamber } from './components/OracleChamber';
 import { AcademyMapModal } from './components/AcademyMapModal';
 import {
@@ -44,6 +44,15 @@ import type {
   SpellEffect,
 } from './utils/recommender';
 import { academyAudio } from './utils/audio';
+
+const World = lazy(() => {
+  if (!prepareCastle()) return Promise.resolve({ default: UnsupportedCastle });
+  return import('./world/World');
+});
+function UnsupportedCastle({ fail }: { fail: () => void }) {
+  useEffect(fail, [fail]);
+  return <></>;
+}
 
 // Legacy competition links and the optional event finder belong to Events.
 function castleRoom(id: SectionId) {
@@ -105,6 +114,9 @@ export default function App() {
     () => new URLSearchParams(location.search).get('autostart') === '1',
   );
   const [lit, setLit] = useState(false);
+  // Download and render the castle during the unseal animation. Visitors
+  // heading straight to the accessible programme never need the 3D bundle.
+  const [entering, setEntering] = useState(false);
   const [guide, setGuide] = useState(() => preference('guide3', '3D'));
   const [quality, setQuality] = useState(() => preference('quality', 'Auto'));
   const initialTier = () => {
@@ -703,6 +715,7 @@ export default function App() {
     >
       {!gatesOpen && (
         <Invitation
+          prepare={() => setEntering(true)}
           finish={finish}
           still={reducedMotion}
           ready={lit || !webglReady}
@@ -745,7 +758,7 @@ export default function App() {
         }`}
       />
 
-      {inCastle && (
+      {inCastle && (entering || gatesOpen) && (
         <Recovery fail={failCastle}>
           <Suspense
             fallback={

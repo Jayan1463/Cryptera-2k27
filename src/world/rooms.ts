@@ -43,15 +43,6 @@ const libraryBooks = volumes.map((volume, index) => ({
 }));
 export const items = (i: number) => SECTION_ORDER[i] === 'library' ? libraryBooks : [];
 export type RoomItem = ReturnType<typeof items>[number];
-export const models = [
-  'door',
-  'candle',
-  'statue',
-  'wizard',
-  'books',
-  'shelf',
-  'desk',
-];
 export type Assets = Record<string, GLTF>;
 const brass = new T.MeshStandardMaterial({
   color: 0xe7a94e,
