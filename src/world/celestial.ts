@@ -9,6 +9,10 @@ export const portraitWidth = 1.87;
 
 export function developerFrame(group: T.Group, index: number) {
   const texture = paint(cardWidth, cardHeight, (c) => drawCard(c, index));
+  texture.generateMipmaps = true;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.magFilter = T.LinearFilter;
+  texture.anisotropy = 8;
   const frame = new T.Mesh(
     new T.PlaneGeometry(portraitWidth * cardWidth / 560, portraitWidth * cardHeight / 560),
     new T.MeshBasicMaterial({

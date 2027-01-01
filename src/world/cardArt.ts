@@ -97,6 +97,8 @@ export function drawCard(c: Brush, index: number, photo?: HTMLImageElement) {
     // Map the complete square source to the opening. Only the shape of the
     // gold arch trims the corners, with no face crop or extra zoom.
     c.save();
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
     c.clip(
       new Path2D(
         'M350 65Q230 77 151 146L124 161V479L157 510H543L576 479V161L549 146Q470 77 350 65Z',
