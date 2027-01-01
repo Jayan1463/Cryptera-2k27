@@ -898,7 +898,10 @@ function Chamber(p: SceneProps) {
     orb.leftWing.rotation.z = Math.sin(t * 15) * 0.8;
     orb.rightWing.rotation.z = -orb.leftWing.rotation.z;
     const actor = mage.root;
-    actor.visible = p.guide === '3D';
+    actor.visible =
+      p.guide === '3D' &&
+      SECTION_ORDER[p.index] !== 'developers' &&
+      SECTION_ORDER[p.index] !== 'register';
     if (actor.visible && (p.roaming || m.look || m.pitch)) {
       viewDirection.copy(actor.position).sub(camera.position);
       viewDirection.y += actor.scale.y;

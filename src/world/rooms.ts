@@ -504,7 +504,7 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
     if (SECTION_ORDER[i] === 'developers') {
       skyChart(props);
       developers.forEach((_, j) => {
-        const frame = icon(j, (j - 1) * 1.96, j === 1 ? 2.26 : 1.58, 0);
+        const frame = icon(j, (j - 1) * 1.96, j === 1 ? 1.88 : 1.28, 0);
         developerFrame(frame, j);
       });
     }
