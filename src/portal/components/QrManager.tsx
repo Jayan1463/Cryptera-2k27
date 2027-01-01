@@ -61,6 +61,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
 
   const [replaceAccount, setReplaceAccount] = useState<QrAccount | null>(null);
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
+  const [replaceFileName, setReplaceFileName] = useState('');
   const [replacePreview, setReplacePreview] = useState('');
   const [replaceStats, setReplaceStats] = useState('');
   const [replaceBusy, setReplaceBusy] = useState(false);
@@ -69,6 +70,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
   const [phone, setPhone] = useState('');
   const [label, setLabel] = useState('');
   const [addFile, setAddFile] = useState<File | null>(null);
+  const [addFileName, setAddFileName] = useState('');
   const [addPreview, setAddPreview] = useState('');
   const [addStats, setAddStats] = useState('');
   const [addBusy, setAddBusy] = useState(false);
@@ -142,6 +144,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
 
   async function chooseReplace(file: File) {
     setReplaceFile(null);
+    setReplaceFileName(file.name);
     setReplacePreview('');
     setReplaceStats('');
     setError('');
@@ -149,7 +152,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
       const result = await compressImage(file, 'qr');
       setReplaceFile(result.file);
       setReplacePreview(URL.createObjectURL(result.file));
-      setReplaceStats(`${result.originalKB} KB -> ${result.compressedKB} KB`);
+      setReplaceStats(`Original: ${result.originalKB} KB -> Compressed: ${result.compressedKB} KB`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Image compression failed.');
     }
@@ -187,12 +190,14 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
     setFeedback('QR image replaced.');
     setReplaceAccount(null);
     setReplaceFile(null);
+    setReplaceFileName('');
     setReplacePreview('');
     await refresh();
   }
 
   async function chooseAddFile(file: File) {
     setAddFile(null);
+    setAddFileName(file.name);
     setAddPreview('');
     setAddStats('');
     setError('');
@@ -200,7 +205,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
       const result = await compressImage(file, 'qr');
       setAddFile(result.file);
       setAddPreview(URL.createObjectURL(result.file));
-      setAddStats(`${result.originalKB} KB -> ${result.compressedKB} KB`);
+      setAddStats(`Original: ${result.originalKB} KB -> Compressed: ${result.compressedKB} KB`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Image compression failed.');
     }
@@ -233,6 +238,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
     setPhone('');
     setLabel('');
     setAddFile(null);
+    setAddFileName('');
     setAddPreview('');
     setAddStats('');
     setFeedback('QR account added.');
@@ -303,20 +309,21 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
               <input value={label} onChange={(event) => setLabel(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3" />
             </label>
             <div className="text-sm text-slate-300 sm:col-span-2">
-              <label className="block min-h-14 cursor-pointer rounded-xl border-2 border-dashed border-amber-600 px-4 py-3 text-center font-semibold">
+              <label className="flex min-h-16 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-amber-600 bg-slate-950/60 px-4 py-4 text-center font-bold transition hover:border-amber-400 focus-within:border-amber-400">
                 <span className="underline decoration-2 underline-offset-4">Choose QR Image File</span>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
+                    event.target.value = '';
                     if (file) void chooseAddFile(file);
                   }}
                   className="sr-only"
                 />
               </label>
-              {addFile && <p className="mt-2 break-all">{addFile.name}</p>}
-              {addStats && <p className="mt-1 font-medium text-slate-200">{addStats}</p>}
+              {addFile && <p className="mt-2 break-all font-medium text-slate-100">{addFileName}</p>}
+              {addStats && <p className="mt-1 font-semibold text-slate-200">{addStats}</p>}
             </div>
             {addPreview && <img src={addPreview} alt="Compressed QR preview" className="h-40 w-40 rounded-lg border border-slate-700 bg-white object-contain p-2" />}
             <button type="submit" disabled={addBusy || !addFile} className="min-h-11 rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-60 sm:w-fit">
@@ -344,7 +351,7 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
                 Set Active
               </button>
               {role === 'su' && (
-                <button type="button" onClick={() => { setReplaceAccount(account); setReplaceFile(null); setReplacePreview(''); setReplaceStats(''); setConflict(null); }} className="min-h-10 rounded-lg border border-amber-600 px-3 py-2 text-sm text-amber-300">
+                <button type="button" onClick={() => { setReplaceAccount(account); setReplaceFile(null); setReplaceFileName(''); setReplacePreview(''); setReplaceStats(''); setConflict(null); }} className="min-h-10 rounded-lg border border-amber-600 px-3 py-2 text-sm text-amber-300">
                   Replace QR Image
                 </button>
               )}
@@ -365,24 +372,25 @@ export function QrManager({ role }: { role: 'admin' | 'su' }) {
             </p>
             <img src={replaceAccount.image_url} alt="Previous QR" className="mt-4 h-52 w-full rounded-lg border border-slate-700 bg-white object-contain p-2" />
             <div className="mt-4 block text-sm text-slate-300">
-              <label className="block min-h-14 cursor-pointer rounded-xl border-2 border-dashed border-amber-600 px-4 py-3 text-center font-semibold">
+              <label className="flex min-h-16 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-amber-600 bg-slate-950/60 px-4 py-4 text-center font-bold transition hover:border-amber-400 focus-within:border-amber-400">
                 <span className="underline decoration-2 underline-offset-4">Choose QR Image File</span>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
+                    event.target.value = '';
                     if (file) void chooseReplace(file);
                   }}
                   className="sr-only"
                 />
               </label>
-              {replaceFile && <p className="mt-2 break-all">{replaceFile.name}</p>}
-              {replaceStats && <p className="mt-1 font-medium text-slate-200">{replaceStats}</p>}
+              {replaceFile && <p className="mt-2 break-all font-medium text-slate-100">{replaceFileName}</p>}
+              {replaceStats && <p className="mt-1 font-semibold text-slate-200">{replaceStats}</p>}
             </div>
             {replacePreview && <img src={replacePreview} alt="Compressed replacement preview" className="mt-3 h-52 w-full rounded-lg border border-slate-700 bg-white object-contain p-2" />}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setReplaceAccount(null)} className="min-h-10 rounded-lg border border-slate-600 px-4 py-2">Cancel</button>
+              <button type="button" onClick={() => { setReplaceAccount(null); setReplaceFileName(''); }} className="min-h-10 rounded-lg border border-slate-600 px-4 py-2">Cancel</button>
               <button type="submit" disabled={replaceBusy || !replaceFile} className="min-h-10 rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-60">{replaceBusy ? 'Replacing...' : 'Replace Image'}</button>
             </div>
           </form>
