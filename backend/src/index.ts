@@ -6,6 +6,7 @@ import { suRoutes } from './routes/su';
 import { qrRoutes } from './routes/qr';
 import { ticketRoutes } from './routes/tickets';
 import { catalogRoutes } from './routes/catalog';
+import { registrationRoutes } from './routes/registrations';
 
 type AppEnv = { Bindings: Env; Variables: Variables };
 
@@ -30,6 +31,7 @@ app.route('/', suRoutes);
 app.route('/', qrRoutes);
 app.route('/', ticketRoutes);
 app.route('/', catalogRoutes);
+app.route('/', registrationRoutes);
 
 app.notFound((c) => {
   if (c.req.path.startsWith('/api/')) {

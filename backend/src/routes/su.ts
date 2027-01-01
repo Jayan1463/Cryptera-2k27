@@ -5,6 +5,13 @@ import { requireAuth } from '../lib/auth';
 import { hashPassword } from '../lib/crypto';
 import { ImageUploadError, validateAndUploadImage } from '../lib/storage';
 import { csvResponse, toCsv, type CsvColumn } from '../lib/export';
+import {
+  BOOLEAN_SETTING_KEYS,
+  FORM_SETTING_KEYS,
+  PRICE_SETTING_KEYS,
+  REGISTRATION_SETTING_KEYS,
+  readRegistrationSettings,
+} from '../lib/registration-settings';
 
 type AppEnv = { Bindings: Env; Variables: Variables };
 
@@ -27,44 +34,21 @@ async function audit(
 export const suRoutes = new Hono<AppEnv>();
 
 suRoutes.get('/api/status', async (c) => {
-  const keys = [
-    'registrations_open',
-    'maintenance_mode',
-    'spot_booking_only',
-  ];
-  const settings = await c.env.DB.prepare(
-    `SELECT key, value FROM settings WHERE key IN (?, ?, ?)`,
-  )
-    .bind(...keys)
-    .all<{ key: string; value: string }>();
-  const values = Object.fromEntries(
-    (settings.results ?? []).map((row) => [row.key, row.value === '1']),
-  );
+  const { status, forms, prices } = await readRegistrationSettings(c.env.DB);
   c.header('Cache-Control', 'public, max-age=15');
-  return c.json({
-    registrations_open: values.registrations_open ?? false,
-    maintenance_mode: values.maintenance_mode ?? false,
-    spot_booking_only: values.spot_booking_only ?? false,
-  });
+  return c.json({ ...status, forms, prices });
 });
 
 suRoutes.use('/api/su/*', requireAuth(['su']));
 
-const OPERATIONAL_SETTINGS = [
-  'registrations_open',
-  'maintenance_mode',
-  'spot_booking_only',
-  'global_payment_verify_locked',
-  'global_checkin_locked',
-] as const;
-
 suRoutes.get('/api/su/settings', async (c) => {
+  const placeholders = REGISTRATION_SETTING_KEYS.map(() => '?').join(', ');
   const result = await c.env.DB.prepare(
     `SELECT key, value, updated_at
      FROM settings
-     WHERE key IN (?, ?, ?, ?, ?)`,
+     WHERE key IN (${placeholders})`,
   )
-    .bind(...OPERATIONAL_SETTINGS)
+    .bind(...REGISTRATION_SETTING_KEYS)
     .all();
   return c.json({ settings: result.results });
 });
@@ -78,9 +62,9 @@ suRoutes.patch('/api/su/settings', async (c) => {
     return c.json({ error: 'Invalid JSON body' }, 400);
   }
 
-  const statements: unknown[] = [];
+  const statements: D1PreparedStatement[] = [];
   const changes: Record<string, string> = {};
-  for (const key of OPERATIONAL_SETTINGS) {
+  for (const key of BOOLEAN_SETTING_KEYS) {
     const value = body[key];
     if (value !== undefined) {
       if (typeof value !== 'boolean' && value !== 0 && value !== 1) {
@@ -101,10 +85,53 @@ suRoutes.patch('/api/su/settings', async (c) => {
       );
     }
   }
+  for (const key of Object.values(FORM_SETTING_KEYS)) {
+    const value = body[key];
+    if (value !== undefined) {
+      if (value !== 'soon' && value !== 'open' && value !== 'closed') {
+        return c.json({ error: `${key} must be soon, open, or closed` }, 400);
+      }
+      changes[key] = value;
+      statements.push(
+        c.env.DB.prepare(
+          `INSERT INTO settings (key, value, updated_by, updated_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET
+             value = excluded.value,
+             updated_by = excluded.updated_by,
+             updated_at = datetime('now')`,
+        ).bind(key, value, actor.id),
+      );
+    }
+  }
+  for (const key of Object.values(PRICE_SETTING_KEYS)) {
+    const value = body[key];
+    if (value !== undefined) {
+      if (
+        typeof value !== 'string' ||
+        !/^\d+$/.test(value) ||
+        !Number.isSafeInteger(Number(value)) ||
+        Number(value) <= 0
+      ) {
+        return c.json({ error: `${key} must be a positive integer string` }, 400);
+      }
+      changes[key] = value;
+      statements.push(
+        c.env.DB.prepare(
+          `INSERT INTO settings (key, value, updated_by, updated_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET
+             value = excluded.value,
+             updated_by = excluded.updated_by,
+             updated_at = datetime('now')`,
+        ).bind(key, value, actor.id),
+      );
+    }
+  }
   if (statements.length === 0) {
     return c.json({ error: 'No supported settings supplied' }, 400);
   }
-  await c.env.DB.batch(statements as D1PreparedStatement[]);
+  await c.env.DB.batch(statements);
   await audit(
     c.env.DB,
     actor.id,

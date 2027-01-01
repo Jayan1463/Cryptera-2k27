@@ -18,11 +18,13 @@ export async function validateAndUploadImage(
     throw new ImageUploadError('Only WebP, PNG, or JPEG images are allowed.');
   }
 
-  const maxBytes = kind === 'qr' ? 250 * 1024 : 300 * 1024;
+  const maxBytes = kind === 'qr' ? 250 * 1024 : 150 * 1024;
   if (file.size > maxBytes) {
-    const limit = kind === 'qr' ? '250 KB' : '300 KB';
+    const limit = kind === 'qr' ? '250 KB' : '150 KB';
     throw new ImageUploadError(
-      `Image is too large. Compress the image below ${limit} before uploading.`,
+      kind === 'receipt'
+        ? `Receipt image must be ${limit} or smaller.`
+        : `Image is too large. Compress the image below ${limit} before uploading.`,
     );
   }
 
