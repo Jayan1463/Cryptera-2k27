@@ -1,4 +1,4 @@
-import guide from './events.json';
+import guide from './events.json' with { type: 'json' };
 import type { SymposiumEvent, HouseId } from './symposiumData';
 
 export const eventDates = 'January 29–30, 2027';

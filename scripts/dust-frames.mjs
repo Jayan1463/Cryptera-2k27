@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 const b = await chromium.launch({ channel: 'chrome' });
-const dir = process.argv[2] || 'qa/motion/dust';
+const dir = process.argv[2] || 'qa/motion/smoke';
 mkdirSync(dir, { recursive: true });
 try {
   for (const w of [1440, 390]) {
@@ -30,17 +30,17 @@ try {
         if (o.isWebGLRenderer) window.r = o;
       });
     }, w);
-    await p.goto('http://127.0.0.1:4381');
+    await p.goto((process.env.BASE_URL || 'http://127.0.0.1:3000') + '/?autostart=1');
     await p.waitForFunction(
       () => document.documentElement.dataset.pose === 'idle',
       null,
       { timeout: 7000 },
     );
-    await p.waitForTimeout(1300);
+    await p.locator('.inscription:not(.moving)').waitFor();
     console.log(
       w,
       await p.evaluate(() => {
-        window.stream = actor.parent.children.find((o) => o.isPoints);
+        window.stream = actor.parent.getObjectByName('wizard-smoke');
         stream.geometry.computeBoundingBox();
         return [
           stream.geometry.boundingBox,
@@ -54,7 +54,7 @@ try {
       const start = Date.now();
       for (const ms of [
         170, 290, 425, 555, 745, 1020, 1260, 1530, 1780, 1960, 2100, 2240, 2400,
-        2670,
+        2670, 3160,
       ]) {
         await p.waitForTimeout(Math.max(0, start + ms - Date.now()));
         const state = await p.evaluate(() => [
@@ -66,6 +66,7 @@ try {
         console.log(w, key, ms, ...state);
         await p.screenshot({ path: dir + '/' + w + key + ms + '.jpg' });
       }
+      await p.locator('.inscription:not(.moving)').waitFor();
       assert(await p.evaluate(() => actor.visible && !stream.visible));
     }
     assert.deepEqual(errors, []);

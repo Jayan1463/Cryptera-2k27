@@ -8,9 +8,11 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
   });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  const world = new Set<string>();
   const art = new Set<string>();
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
+    if (path.includes('/world/') && /\.(glb|webp)$/.test(path)) world.add(path);
     if (/\/(academy|vellum|invitation)\.(jpg|webp)$/.test(path)) art.add(path);
   });
   await page.addInitScript(() => {
@@ -30,14 +32,20 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
       if (i) await page.getByRole('button', { name: 'Next room' }).tap();
       await page.locator('.inscription:not(.moving)').waitFor();
       await expect(page.locator('.deck span')).toHaveText(rooms[i]);
-      for (const [width, height] of [[320, 568], [360, 740], [412, 915]]) {
+      for (const [width, height] of [[320, 568], [568, 320], [740, 360], [360, 740], [412, 915]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => document.fonts.ready);
-        const blocked = await page.locator('.roam, .commands button, .deck button:visible').evaluateAll(nodes =>
+        if (width < height) {
+          const clipped = await page.locator('.deck span').evaluate(label =>
+            label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1,
+          );
+          expect(clipped, rooms[i] + ' at ' + width).toBe(false);
+        }
+        const blocked = await page.locator('.roam:visible, .inscription button:visible, .deck button:visible').evaluateAll(nodes =>
           nodes.filter(node => {
             const r = node.getBoundingClientRect();
             const target = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || !node.contains(target);
+            return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || !node.contains(target);
           }).map(n => n.outerHTML.slice(0, 100)),
         );
         expect(blocked, 'Room ' + i + ' at ' + width).toEqual([]);
@@ -46,6 +54,11 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
     await expect(page.getByRole('button', { name: 'Next room' })).toBeDisabled();
     await page.locator('.commands .begin').tap();
     await expect(page.locator('#register')).toContainText('Registration Opening Soon');
+    expect([...world].sort()).toEqual([
+      'books.glb', 'candle.glb', 'desk.glb', 'door.glb', 'floor-diff.webp',
+      'floor-nor_gl.webp', 'shelf.glb', 'statue.glb', 'stone-diff.webp',
+      'stone-nor_gl.webp', 'wizard.glb',
+    ].map(file => '/phone/world/' + file));
     expect([...art].sort()).toEqual(['/phone/academy.webp', '/phone/invitation.webp', '/phone/vellum.webp']);
     expect(errors).toEqual([]);
   } finally {
@@ -55,20 +68,21 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
 
 test.use({ hasTouch: true });
 
-test('each celestial crest opens its developer on a short touch screen', async ({ page }) => {
+test('each boxed portrait opens its developer on a short touch screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?autostart=1');
   await expect(page.locator('.directions')).toHaveText('Scroll to travel', { timeout: 25000 });
   await page.locator('.mobilemenu').click();
   await page.locator('.menu-link').filter({ hasText: 'Developers' }).click();
-  await expect(page.locator('.architect')).toHaveCount(3);
+  await expect(page.locator('.crest-directory button')).toHaveCount(3);
+  await expect(page.locator('main')).toBeHidden();
   for (const [x, y, name] of [
     [64, 136, 'Sri Shankar N'],
     [160, 122, 'Mrithyunjayan M'],
     [252, 138, 'Sanjay R'],
   ] as const) {
-    await page.locator('.backworld').click();
+    if (x !== 64) await page.locator('.backworld').click();
     await expect(page.locator('.crest-directory')).toBeVisible();
     await page.locator('.journey3d canvas').tap({ position: { x, y } });
     await expect(page.locator('.architect h3')).toHaveText(name);

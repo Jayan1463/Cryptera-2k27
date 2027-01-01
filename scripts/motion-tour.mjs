@@ -30,14 +30,14 @@ try {
           if (o.clipAction) rigs.push(o);
         });
       });
-      await p.goto('http://127.0.0.1:4381');
+      await p.goto((process.env.BASE_URL || 'http://127.0.0.1:3000') + '/?autostart=1');
       await p.waitForFunction(
         () => document.documentElement.dataset.pose === 'idle',
       );
-      await p.waitForTimeout(1800);
+      await p.locator('.inscription:not(.moving)').waitFor();
       await p.evaluate(() => {
         window.actor = rigs[0].getRoot();
-        window.cloud = actor.parent.children.find((o) => o.isPoints);
+        window.cloud = actor.parent.getObjectByName('wizard-smoke');
       });
       async function cross(key, i, delay) {
         const start = Date.now();
@@ -45,6 +45,7 @@ try {
         await p.waitForFunction(() => cloud.visible && !actor.visible, null, {
           timeout: 2000,
         });
+        await p.waitForFunction(() => !cloud.visible && !actor.visible);
         const time = await p.evaluate(() => rigs[0].time);
         await p.waitForTimeout(180);
         assert.equal(await p.evaluate(() => rigs[0].time), time);
@@ -60,11 +61,11 @@ try {
           await p.evaluate(
             () =>
               rigs.length === 1 &&
-              actor.parent.children.filter((o) => o.isPoints).length === 1 &&
-              cloud === actor.parent.children.find((o) => o.isPoints),
+              actor.parent.children.filter((o) => o.name === 'wizard-smoke').length === 1 &&
+              cloud === actor.parent.getObjectByName('wizard-smoke'),
           ),
         );
-        console.log(w, key, i, pose, 'one stream, mixer paused and restored');
+        console.log(w, key, i, pose, 'one plume, mixer paused and restored');
         await p.waitForTimeout(Math.max(280, delay - (Date.now() - start)));
       }
       for (let i = 0; i <= 6; i++) {

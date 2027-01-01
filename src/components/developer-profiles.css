@@ -1,14 +1,11 @@
 #developers .ruby {
   --dye: #8c1f37;
-  --delay: 0ms;
 }
 #developers .sapphire {
   --dye: #174b96;
-  --delay: 120ms;
 }
 #developers .emerald {
   --dye: #17633b;
-  --delay: 240ms;
 }
 
 #developers .architect {
@@ -21,9 +18,6 @@
   color: #ffe1a1;
   border-radius: var(--corner);
   box-shadow: 0 15px 28px #0009;
-  transition:
-    transform 350ms ease-out,
-    box-shadow 350ms;
 }
 /* Cut the foil rim and the inset cover separately so the shadow can extend out. */
 #developers .architect::before,
@@ -32,8 +26,7 @@
   z-index: -1;
 }
 #developers .architect::before,
-#developers .architect::after,
-#developers .card-shine {
+#developers .architect::after {
   position: absolute;
   inset: 0;
   clip-path: polygon(
@@ -77,16 +70,6 @@
   display: grid;
   place-items: center;
   margin-bottom: 18px;
-}
-#developers .card-shine {
-  z-index: 1;
-  background: radial-gradient(
-    circle 155px at var(--light, 50% 50%),
-    #fff1b950,
-    #ffd98924 42%,
-    transparent
-  );
-  opacity: 0;
 }
 #developers .portrait-ring {
   position: absolute;
@@ -169,60 +152,6 @@
 }
 #developers .orbit-light {
   filter: drop-shadow(0 0 4px #ffbd36);
-  transform-origin: center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.still) #developers .architect {
-    animation: developer-arrival 0.65s ease-out var(--delay) backwards;
-  }
-  html:not(.still) #developers .orbit-light {
-    animation: star-orbit 16s linear infinite;
-    animation-delay: calc(var(--delay) * -24);
-  }
-  html:not(.still) #developers .card-shine {
-    transition: opacity 0.16s;
-  }
-  html:not(.still) #developers .portrait-ring,
-  html:not(.still) #developers .member-portrait img {
-    transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  html:not(.still)
-    #developers
-    .architect:is(:hover, :active, :focus-within)
-    .portrait-ring {
-    transform: rotate(30deg);
-  }
-  html:not(.still)
-    #developers
-    .architect:is(:hover, :active, :focus-within)
-    .member-portrait
-    img {
-    transform: scale(1.055);
-  }
-  @media (hover: hover) {
-    html:not(.still) #developers .architect:hover .card-shine {
-      opacity: 1;
-    }
-    html:not(.still) #developers .architect:hover {
-      transform: perspective(1000px) translateY(-6px)
-        rotateX(var(--pitch, 0deg)) rotateY(var(--turn, 0deg));
-      box-shadow:
-        inset 0 0 20px #07020baa,
-        0 12px 36px var(--dye);
-    }
-  }
-}
-@keyframes developer-arrival {
-  from {
-    opacity: 0;
-    transform: perspective(900px) translateY(28px) rotateX(-10deg);
-  }
-}
-@keyframes star-orbit {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Keep the three enamel colours visible against the night sky. */
@@ -258,7 +187,6 @@
   margin: auto;
 }
 #developers .triptych[data-solo] .architect {
-  --delay: 0ms;
   box-shadow: 0 12px 50px color-mix(in srgb, var(--dye) 56%, transparent);
 }
 #developers .member-portrait:has(.monogram) {
@@ -358,28 +286,6 @@ body:has(main#main-content[data-room="developers"]) .backworld {
 }
 #developers .member-portrait img[data-ready] { opacity: 1; }
 #developers .emerald .member-portrait img { object-position: 50% 45%; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.still) .journey3d:has(.crest-directory) > :first-child {
-    transition: filter 340ms ease-out;
-  }
-  html:not(.still) .journey3d::after {
-    transition: opacity 340ms ease-out;
-  }
-  html:not(.still) body main#main-content[data-room="developers"]:has(#developers) {
-    animation: reveal-gallery 340ms ease-out both;
-  }
-  html:not(.still) #developers .member-portrait img {
-    transition: opacity 400ms ease-out, transform 750ms cubic-bezier(.2,.7,.2,1);
-  }
-  html:not(.still) #developers .triptych[data-solo] .architect {
-    animation: reveal-portrait 320ms cubic-bezier(.2,.7,.2,1) both;
-  }
-}
-@keyframes reveal-gallery { from { opacity: 0; } }
-@keyframes reveal-portrait {
-  from { opacity: .18; translate: 0 8px; }
-  to { opacity: 1; translate: 0 0; }
-}
 @media (min-width: 971px) {
   body main#main-content[data-room="developers"]:has(#developers) {
     width: min(92vw, 1340px);
@@ -404,4 +310,11 @@ body:has(main#main-content[data-room="developers"]) .backworld {
   #developers .architect .ribbon { margin-bottom: 0; padding-block: 4px; }
   #developers .architect h3 { margin-bottom: 6px; }
   #developers .architect { padding-block: 13px; }
+}
+
+/* Keep shared programme effects off the developer cards. */
+#developers, #developers::before, #developers::after,
+#developers *, #developers *::before, #developers *::after {
+  animation: none;
+  transition: none;
 }

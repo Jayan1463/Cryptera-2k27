@@ -80,6 +80,10 @@ for (const width of [1440, 820, 390]) {
         await expect($('main')).toBeHidden();
         return;
       }
+      if (ids[i] === 'developers') {
+        await expect($('.crest-directory button')).toHaveCount(3);
+        await $('.commands .begin').click();
+      }
       const section = $('#' + ids[i]);
       await expect(section).toBeVisible();
       await expect($('main')).toHaveAttribute('data-room', ids[i]);
