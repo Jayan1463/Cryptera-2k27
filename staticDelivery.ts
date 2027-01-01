@@ -13,10 +13,20 @@ function cacheControl(url: string) {
   return 'no-cache';
 }
 
+function setSecurityHeaders(res: express.Response) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+}
+
 // The production server runs against a fixed Vite build. Keep the hot files
 // in memory and pay for compression once, before accepting connections.
 export function staticDelivery(root: string) {
   const router = express.Router();
+  router.use((_req, res, next) => {
+    setSecurityHeaders(res);
+    next();
+  });
   const entries = new Map<string, Map<string, { bytes: Buffer; tag: string }>>();
   let remaining = 32 * 1024 * 1024;
   for (const file of readdirSync(root, { recursive: true, withFileTypes: true })) {
