@@ -64,6 +64,15 @@ export function developerFrame(group: T.Group, index: number) {
   });
   group.userData.fire = layer.draw;
   fireMap.addEventListener('dispose', layer.dispose);
+  // The mesh remains a raycast target while its two canvases are on screen.
+  group.userData.mountPortrait = (slot: Element) => {
+    slot.append(texture.image, fireMap.image);
+    frame.visible = false;
+    return () => {
+      frame.visible = true;
+      slot.replaceChildren();
+    };
+  };
   group.userData.loadPortrait = (invalidate: () => void) => {
     delete group.userData.loadPortrait;
     const photo = new Image();

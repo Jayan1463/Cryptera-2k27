@@ -76,6 +76,16 @@ test('each boxed portrait opens its developer on a short touch screen', async ({
   await page.locator('.mobilemenu').click();
   await page.locator('.menu-link').filter({ hasText: 'Developers' }).click();
   await expect(page.locator('.crest-directory button')).toHaveCount(3);
+  const photos = page.locator('.portrait-photo canvas:first-child');
+  for (const [width, height] of [[402, 716], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => photos.nth(1).evaluate(photo => {
+      const card = photo.getBoundingClientRect();
+      const top = document.querySelector('header.sky')!.getBoundingClientRect().bottom;
+      const bottom = document.querySelector('.inscription')!.getBoundingClientRect().top;
+      return Math.abs((card.top - top) - (bottom - card.bottom));
+    })).toBeLessThan(4);
+  }
   await expect(page.locator('main')).toBeHidden();
   for (const [x, y, name] of [
     [64, 136, 'Sri Shankar N'],
@@ -84,7 +94,10 @@ test('each boxed portrait opens its developer on a short touch screen', async ({
   ] as const) {
     if (x !== 64) await page.locator('.backworld').click();
     await expect(page.locator('.crest-directory')).toBeVisible();
-    await page.locator('.journey3d canvas').tap({ position: { x, y } });
+    await expect(photos).toHaveCount(3);
+    await expect(photos.first()).toBeVisible();
+    await expect(photos.first()).toHaveAttribute('width', '700');
+    await page.locator('.journey3d canvas[data-engine]').tap({ position: { x, y } });
     await expect(page.locator('.architect h3')).toHaveText(name);
     await expect(page.locator('.architect .channels a')).toHaveCount(2);
   }

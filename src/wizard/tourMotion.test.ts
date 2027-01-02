@@ -48,6 +48,31 @@ for (const hz of [30, 60, 120])
       }
     },
   );
+test('Back from Developers or Registration only reveals the guide at his new mark', () => {
+  const { m, wizard, frame } = tour();
+  const contact = rooms.findIndex(room => room.id === 'contact');
+  for (const id of ['developers', 'register']) {
+    const from = rooms.findIndex(room => room.id === id);
+    m.go(from, wizard, true);
+    m.tick(0, wizard, .56, true);
+    m.go(contact, wizard, false);
+    assert.equal(m.roomHasGuide, false);
+    let revealed = false;
+    while (m.travel) {
+      frame();
+      if (!m.concealed && m.roomHasGuide) {
+        assert.equal(wizard.position.y, contact * rise);
+        if (m.smoke > 0) revealed = true;
+      }
+    }
+    assert.ok(revealed);
+    m.go(from, wizard, false);
+    frame();
+    assert.ok(m.roomHasGuide, 'the guide can still dissolve on departure');
+    while (m.travel) frame();
+    assert.equal(m.roomHasGuide, false);
+  }
+});
 test('Interrupted flight starts from the displayed world transform and cancels queued actions', () => {
   const { m, wizard, frame, go } = tour();
   go(3);
