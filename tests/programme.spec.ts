@@ -1,3 +1,4 @@
+import { mockRegistration } from './registrationFixture';
 import { heads, officeBearers } from '../src/data/programme';
 import { test, expect } from '@playwright/test';
 import guide from '../src/data/events.json' with { type: 'json' };
@@ -47,6 +48,7 @@ for (const width of [1440, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => localStorage.setItem('cit:quality', 'Low'));
+    await mockRegistration(page);
     await page.goto('/');
     const $ = (s: string) => page.locator(s);
     await page.getByText('Skip intro').click();
@@ -154,7 +156,7 @@ for (const width of [1440, 820, 390]) {
         }
       }
       if (i === 2) {
-        await expect(section.getByText('₹XXX', { exact: true })).toHaveCount(3);
+        await expect(section.locator('.ticket strong')).toHaveText(['₹249', '₹149', '₹279']);
         for (const [j, n] of [10, 10, 20].entries())
           await expect($('.ticket').nth(j).locator('[data-event]')).toHaveCount(
             n,
@@ -164,7 +166,8 @@ for (const width of [1440, 820, 390]) {
         await page.keyboard.press('Escape');
         await expect($('.folio')).toHaveCount(0);
       }
-      if (i === 3 || i === 5)
+      if (i === 3) await expect(section.getByRole('button', {name: 'Register'})).toBeEnabled();
+      if (i === 5)
         await expect(section).toContainText('To Be Announced');
       if (i === 4) {
         await expect(section.locator('.leaders .profile')).toHaveCount(2);
@@ -222,8 +225,8 @@ for (const width of [1440, 820, 390]) {
         await expect(section).not.toContainText('Event Coordinators');
       }
       if (i === 8) {
-        await expect(section).toContainText('Registration Opening Soon');
-        await expect(section.locator('form,a')).toHaveCount(0);
+        await expect(section.getByText('Choose your pass')).toBeVisible();
+        await expect(section.locator('[data-track]:enabled')).toHaveCount(6);
       }
     }
     await visit(0);

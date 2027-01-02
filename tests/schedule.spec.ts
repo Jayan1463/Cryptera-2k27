@@ -1,3 +1,4 @@
+import { catalogue, mockRegistration } from './registrationFixture';
 import { test, expect } from '@playwright/test';
 
 test.use({
@@ -10,6 +11,10 @@ test('legacy link, separate entry, touch dismissal and daily schedule', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('cit:quality', 'Low'));
+  const meta = catalogue();
+  meta.events.flagship[0].title = 'Carrom Clash';
+  meta.forms.flagship = 'soon';
+  await mockRegistration(page, meta);
   await page.goto('/#arena');
   await page.getByText('Skip intro').tap();
   const book = page.locator('.open-volume');
@@ -22,8 +27,7 @@ test('legacy link, separate entry, touch dismissal and daily schedule', async ({
   await book.locator('[data-event=carrom-clash]').tap();
   const modal = page.locator('.folio');
   await expect(modal).toContainText('9:15 AM – 12:15 PM');
-  await modal.getByText('Register for this event').tap();
-  await expect(modal).toContainText('Registration Opening Soon');
+  await expect(modal.getByRole('button', {name:'Opening soon'})).toBeDisabled();
   await page.touchscreen.tap(2, 5);
   await expect(modal).toHaveCount(0);
   await expect(book).toBeVisible();

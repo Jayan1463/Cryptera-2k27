@@ -3,7 +3,9 @@ import { cardHeight, cardWidth } from './cardArt';
 import { DeveloperCaption } from '../components/DeveloperCaption';
 import { Sun, MoonStar, Leaf } from 'lucide-react';
 import { tour } from '../data/tour';
-import { passes, developers, pending, sponsors, registration, soon } from '../data/programme';
+import { useStatus } from '../registration/Availability';
+import { money } from '../registration/api';
+import { passes, developers, pending, sponsors } from '../data/programme';
 import { wizardSmoke } from './flight';
 import { models, modelUrls, textures } from './delivery';
 import { Countdown } from '../components/AcademyExtras';
@@ -92,10 +94,10 @@ delete (textureLoader as Partial<T.TextureLoader>).crossOrigin;
 useLoader.preload(textureLoader, textures);
 useLoader.preload(GLTFLoader, modelUrls, configureModels);
 const roomNotes: Partial<Record<SectionId, string>> = {
-  lab: 'Workshop details ' + pending.toLowerCase() + '.',
+  lab: 'View workshop availability.',
   sponsors: sponsors.length ? sponsors.map(s => s.name).join(' · ') : pending,
   contact: 'Reach the organising team for symposium enquiries.',
-  register: registration.enabled && registration.url ? 'Registration is open.' : soon,
+  register: 'Choose a pass or restore your Cryptera ID.',
 };
 
 function Chamber(p: SceneProps) {
@@ -972,6 +974,7 @@ function Chamber(p: SceneProps) {
   return <primitive object={root} />;
 }
 export default function World(p: Props) {
+  const { data: registration } = useStatus();
   const menu = useRef<HTMLDialogElement>(null);
   const [actions, expand] = useState(false);
   const [command, perform] = useState<{ name: string } | null>(null);
@@ -1348,7 +1351,7 @@ export default function World(p: Props) {
           <div className="pass-options">
             {passes.map((pass, index) => (
               <button key={pass.name} onClick={() => p.read(index)}>
-                <span>{pass.name}</span><strong>₹{pass.price}</strong>
+                <span>{pass.name}</span><strong>{money(registration?.prices[pass.track])}</strong>
                 <ArrowRight size={16} />
               </button>
             ))}

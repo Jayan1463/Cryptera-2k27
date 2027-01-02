@@ -1,4 +1,6 @@
-import { Programme, EventDetails } from './components/Programme';
+import { RegistrationProvider } from './registration/Availability';
+import type { EntryPoint } from './registration/api';
+import { Programme, EventDetails, Registration } from './components/Programme';
 import { catalogue, events, type Volume } from './data/programme';
 import { usePhoneLayout } from './hooks/usePhoneLayout';
 import { Invitation, Wand } from './components/Invitation';
@@ -116,6 +118,21 @@ class Recovery extends Component<
 }
 
 export default function App() {
+  return (
+    <RegistrationProvider>
+      {/^\/register\/?$/.test(location.pathname) ? (
+        <main>
+          <Suspense fallback={<p>Loading registration…</p>}>
+            <Registration standalone />
+          </Suspense>
+        </main>
+      ) : <Academy />}
+    </RegistrationProvider>
+  );
+}
+
+function Academy() {
+  const [entry, setEntry] = useState<EntryPoint>();
   const phone = usePhoneLayout();
   const [gatesOpen, setGatesOpen] = useState(
     () => new URLSearchParams(location.search).get('autostart') === '1',
@@ -421,7 +438,13 @@ export default function App() {
   }, [panel, destination]);
   const [initialVolume, setInitialVolume] = useState<Volume | null>(null);
   const [developer, setDeveloper] = useState<number | null>(null);
-  function readSection(id: SectionId, volume: Volume | null = null, profile: number | null = null) {
+  function register(choice: EntryPoint) {
+    window.dispatchEvent(new Event('cancel-schedule'));
+    setOpenEvent(null);
+    readSection('register', null, null, choice);
+  }
+  function readSection(id: SectionId, volume: Volume | null = null, profile: number | null = null, choice?: EntryPoint) {
+    if (id === 'register') setEntry(choice);
     setDeveloper(profile);
     setInstantHome(false);
     setInitialVolume(volume);
@@ -955,6 +978,8 @@ export default function App() {
           )}
           {!inCastle && <Countdown />}
           <Programme
+            entry={entry}
+            register={register}
             developer={panel ? developer : null}
             initialVolume={initialVolume}
             room={inCastle ? (panel ? destination : null) : 'all'}
@@ -1030,6 +1055,7 @@ export default function App() {
         {/* Modals & Notifications */}
         {openEvent && (
           <EventDetails
+            register={register}
             event={events.find((e) => e.id === openEvent.id)!}
             saved={bookmarks.includes(openEvent.id)}
             bookmark={() => handleToggleBookmark(openEvent.id)}

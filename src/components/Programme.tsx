@@ -1,9 +1,23 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCatalogue, useStatus } from '../registration/Availability';
+import {
+  formLabel,
+  money,
+  optionsFor,
+  type EntryPoint,
+  type Track,
+} from '../registration/api';
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Feather,
   Orbit,
   Globe,
-  LockKeyhole,
   Bookmark,
   X,
   Crown,
@@ -23,8 +37,6 @@ import {
   heads,
   passes,
   pending,
-  registration,
-  soon,
   sponsors,
   staff,
   type Profile,
@@ -37,36 +49,67 @@ import './programme.css';
 import { DeveloperProfiles } from './DeveloperProfiles';
 
 type Open = (id: string) => void;
-function Entry({ url, flagship = false }: { url: string; flagship?: boolean }) {
-  const [show, set] = useState(false);
-  if (registration.enabled && url)
-    return (
-      <a className="ribbon" href={url}>
-        Register
-      </a>
-    );
-  return flagship ? (
-    <button className="ribbon" aria-live="polite" onClick={() => set(true)}>
-      {show ? soon : 'Register for this event'}
+export const Registration = lazy(() => import('../registration/Registration'));
+type Register = (choice: EntryPoint) => void;
+function Entry({
+  choice,
+  register,
+}: {
+  choice: EntryPoint;
+  register: Register;
+}) {
+  const { data } = useStatus();
+  const state = data?.forms[choice.track];
+  return (
+    <button
+      className="ribbon"
+      disabled={!!data?.maintenance_mode || state !== 'open'}
+      onClick={() => register(choice)}
+    >
+      {data?.maintenance_mode
+        ? 'Maintenance'
+        : choice.event && state === 'open'
+          ? 'Register for this event'
+          : formLabel(state)}
     </button>
-  ) : (
-    <span className="ribbon" role="status">
-      {soon}
-    </span>
   );
 }
 
 export function EventDetails({
   event: e,
+  register,
   saved,
   bookmark,
   close,
 }: {
   event: GuideEvent;
+  register: Register;
   saved: boolean;
   bookmark: () => void;
   close: () => void;
 }) {
+  const { data } = useStatus();
+  const track: Track =
+    e.category === 'Flagship'
+      ? 'flagship'
+      : e.category === 'Online'
+        ? 'online'
+        : e.category === 'Technical'
+          ? 'tech'
+          : 'nontech';
+  const { data: meta, failed } = useCatalogue();
+  const listed =
+    meta &&
+    optionsFor(track, meta.events).find(
+      (event) => event.slug === e.id || event.title === e.name,
+    );
+  const fee =
+    track === 'flagship'
+      ? listed
+        ? money(listed.fee) +
+          (listed.fee_type === 'per_team' ? ' per team' : ' per person')
+        : 'See event registration'
+      : money(data?.prices[track]) + ' · Pass';
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -129,7 +172,7 @@ export function EventDetails({
             ['Venue', e.venue || 'TBA'],
             ['Platform', e.platform],
             ['Format', e.rounds_count],
-            ['Registration fee', '₹' + e.fee],
+            ['Registration fee', fee],
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -203,10 +246,19 @@ export function EventDetails({
             <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
             {saved ? 'Bookmarked' : 'Bookmark'}
           </button>
-          <Entry
-            url={e.available ? e.url : ''}
-            flagship={e.category === 'Flagship'}
-          />
+          {listed?.is_open ? (
+            <Entry register={register} choice={{ track, event: listed.slug }} />
+          ) : (
+            <span className="ribbon" role="status">
+              {listed
+                ? 'Event closed'
+                : failed
+                  ? 'Registration unavailable'
+                  : meta
+                    ? 'Event unavailable'
+                    : 'Checking availability…'}
+            </span>
+          )}
         </footer>
       </article>
     </dialog>
@@ -314,21 +366,22 @@ function Library({ open, initial }: { open: Open; initial: Volume | null }) {
     </div>
   );
 }
-function Passes({ open }: { open: Open }) {
+function Passes({ open, register }: { open: Open; register: Register }) {
+  const { data } = useStatus();
   return (
     <div className="triptych">
       {passes.map((pass) => (
         <article className="ticket" key={pass.name}>
           <Ticket />
           <h3>{pass.name}</h3>
-          <strong>₹{pass.price}</strong>
+          <strong>{money(data?.prices[pass.track])}</strong>
           {pass.groups.map((c) => (
             <details open key={c}>
               <summary>{c} Events</summary>
               <List category={c} open={open} />
             </details>
           ))}
-          <Entry url={pass.url} />
+          <Entry register={register} choice={{ track: pass.track }} />
         </article>
       ))}
     </div>
@@ -355,20 +408,12 @@ function OfficeGrid({
   );
 }
 
-function Sealed({ kind }: { kind: 'lab' | 'register' | 'sponsors' }) {
+function Sealed({ register }: { register?: Register }) {
   return (
     <article className="vellum sealed">
-      <div>
-        {kind === 'register' ? (
-          <LockKeyhole />
-        ) : kind === 'lab' ? (
-          <ScrollText />
-        ) : (
-          <Crown />
-        )}
-      </div>
-      {kind === 'register' ? (
-        <Entry url={registration.url} />
+      <div>{register ? <ScrollText /> : <Crown />}</div>
+      {register ? (
+        <Entry register={register} choice={{ track: 'workshop' }} />
       ) : (
         <h3>To Be Announced</h3>
       )}
@@ -376,11 +421,15 @@ function Sealed({ kind }: { kind: 'lab' | 'register' | 'sponsors' }) {
   );
 }
 export function Programme({
+  register,
+  entry,
   developer,
   initialVolume,
   room,
   open,
 }: {
+  register: Register;
+  entry?: EntryPoint;
   developer: number | null;
   initialVolume: Volume | null;
   room: SectionId | 'all' | null;
@@ -396,8 +445,8 @@ export function Programme({
         open={open}
       />,
     ],
-    pass: ['Pass', <Passes open={open} />],
-    lab: ['Workshop', <Sealed kind="lab" />],
+    pass: ['Pass', <Passes open={open} register={register} />],
+    lab: ['Workshop', <Sealed register={register} />],
     'owl-tower': [
       'Office Bearers',
       <>
@@ -418,7 +467,7 @@ export function Programme({
           ))}
         </div>
       ) : (
-        <Sealed kind="sponsors" />
+        <Sealed />
       ),
     ],
     contact: [
@@ -428,12 +477,23 @@ export function Programme({
         <OfficeGrid members={heads.slice(2)} />
       </>,
     ],
-    developers: ['The Architects Behind CRYPTERA', <DeveloperProfiles key={developer ?? 'all'} initial={developer} />],
-    register: ['Register', <Sealed kind="register" />],
+    developers: [
+      'The Architects Behind CRYPTERA',
+      <DeveloperProfiles key={developer ?? 'all'} initial={developer} />,
+    ],
+    register: [
+      'Register',
+      <Suspense fallback={<p>Loading registration…</p>}>
+        <Registration
+          key={entry ? entry.track + (entry.event ?? '') : 'all'}
+          initial={entry}
+        />
+      </Suspense>,
+    ],
   };
   return (
     <>
-      {SECTION_ORDER.map(id => {
+      {SECTION_ORDER.map((id) => {
         if (id === 'great-hall' || (room !== 'all' && room !== id)) return null;
         const [title, content] = pages[id];
         return (
@@ -445,7 +505,7 @@ export function Programme({
           >
             <div className="chapter-inner">
               {id === 'library' && <small>{eventDates}</small>}
-              <h2 id={id + '-heading'}>{title}</h2>
+              {id !== 'register' && <h2 id={id + '-heading'}>{title}</h2>}
               {content}
             </div>
           </section>

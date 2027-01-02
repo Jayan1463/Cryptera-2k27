@@ -4,8 +4,6 @@ import type { SymposiumEvent, HouseId } from './symposiumData';
 export const eventDates = 'January 29–30, 2027';
 export const opening = '2027-01-29T08:15:00+05:30';
 export const pending = 'To be announced';
-export const soon = 'Registration Opening Soon';
-export const registration = { enabled: false, url: '' };
 export const volumes = [
   'Technical',
   'Non-Technical',
@@ -383,13 +381,12 @@ export const sponsors: {
 
 const price = 'XXX';
 export const passes = [
-  { name: 'Technical Pass', price, groups: ['Technical'], url: '' },
-  { name: 'Non-Technical Pass', price, groups: ['Non-Technical'], url: '' },
+  { name: 'Technical Pass', track: 'tech' as const, groups: ['Technical'] },
+  { name: 'Non-Technical Pass', track: 'nontech' as const, groups: ['Non-Technical'] },
   {
     name: 'All Rounder Pass',
-    price,
+    track: 'general' as const,
     groups: ['Technical', 'Non-Technical'],
-    url: '',
   },
 ]; // Append 'Online' to the relevant groups only once confirmed.
 

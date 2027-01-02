@@ -1,3 +1,4 @@
+import { mockRegistration } from './registrationFixture';
 import { test, expect, devices } from '@playwright/test';
 
 test('Android phone tour keeps room controls reachable and loads compact artwork', async ({ browser }) => {
@@ -19,6 +20,7 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
     Object.defineProperty(navigator, 'deviceMemory', { value: 4 });
   });
   try {
+    await mockRegistration(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Break the seal' }).tap();
     await expect(page.locator('html')).toHaveAttribute('data-quality', 'Low');
@@ -53,7 +55,7 @@ test('Android phone tour keeps room controls reachable and loads compact artwork
     }
     await expect(page.getByRole('button', { name: 'Next room' })).toBeDisabled();
     await page.locator('.commands .begin').tap();
-    await expect(page.locator('#register')).toContainText('Registration Opening Soon');
+    await expect(page.locator('#register [data-track]:enabled')).toHaveCount(6);
     expect([...world].sort()).toEqual([
       'books.glb', 'candle.glb', 'desk.glb', 'door.glb', 'floor-diff.webp',
       'floor-nor_gl.webp', 'shelf.glb', 'statue.glb', 'stone-diff.webp',
