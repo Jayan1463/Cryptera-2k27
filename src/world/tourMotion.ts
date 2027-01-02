@@ -37,6 +37,13 @@ export function floorAt(z: number) {
 export class TourMotion {
   state: State = 'IDLE';
   room = -1;
+  // The destination changes on input, but the guide stays on his old mark
+  // until relocation under full smoke, including on interrupted trips.
+  private guideRoom = -1;
+  get roomHasGuide() {
+    const id = tour[this.guideRoom]?.id;
+    return !!id && id !== 'developers' && id !== 'register';
+  }
   time = 0;
   since = 0;
   gesture = 'idle';
@@ -176,10 +183,12 @@ export class TourMotion {
         actor.position.copy(this.start);
         actor.scale.setScalar(this.startScale);
       } else {
+        this.guideRoom = i;
         actor.position.set(anchor, rise * i, endZ);
         actor.scale.setScalar(endScale);
       }
     } else {
+      this.guideRoom = i;
       const blend = this.intro ? 1 : step;
       actor.position.set(lerp(actor.position.x, anchor, blend), rise * i, endZ);
       actor.scale.setScalar(lerp(actor.scale.x, endScale, blend));

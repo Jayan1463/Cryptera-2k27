@@ -194,6 +194,25 @@ function Chamber(p: SceneProps) {
   const coverCenter = useMemo(() => new T.Vector3(), []);
   const coverRight = useMemo(() => new T.Vector3(), []);
   const coverBottom = useMemo(() => new T.Vector3(), []);
+  const galleryCenter = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!p.phone || p.roaming || SECTION_ORDER[p.index] !== 'developers') return;
+    const header = document.querySelector('header.sky');
+    const panel = p.nameplates.current?.parentElement?.querySelector<HTMLElement>('.inscription');
+    if (!header || !panel) return;
+    const measure = () => {
+      galleryCenter.current = (header.getBoundingClientRect().bottom + panel.offsetTop) / 2;
+      invalidate();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(panel);
+    measure();
+    return () => {
+      observer.disconnect();
+      galleryCenter.current = null;
+    };
+  }, [p.phone, p.roaming, p.index, p.nameplates, size.height, size.width, invalidate]);
   const viewDirection = useMemo(() => new T.Vector3(), []);
   const keys = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
@@ -291,6 +310,20 @@ function Chamber(p: SceneProps) {
     p.say('');
     p.hint('');
   }, [p.index, p.still, p.instantHome, p.skip, stage, invalidate]);
+  // On phones, composite the original canvases with the names at screen
+  // resolution. Restore the 3D planes for travel and free camera movement.
+  useLayoutEffect(() => {
+    if (!p.phone || !p.settled || p.roaming || SECTION_ORDER[p.index] !== 'developers') return;
+    const slots = p.nameplates.current?.querySelectorAll('.portrait-photo');
+    if (!slots) return;
+    const frames = stage.ensureRoom(p.index).icons;
+    const unmount = Array.from(slots, (slot, j) => frames[j].userData.mountPortrait(slot));
+    invalidate();
+    return () => {
+      unmount.forEach(restore => restore());
+      invalidate();
+    };
+  }, [stage, p.index, p.phone, p.settled, p.roaming, p.nameplates, invalidate]);
   useEffect(() => {
     if (p.command && !p.still) m.interact(p.command.name);
   }, [p.command]);
@@ -726,9 +759,9 @@ function Chamber(p: SceneProps) {
           o.position.y = o.userData.baseY - 0.065 * Math.cos(t + j);
         }
       });
-      r.updateCandles(camera, m.light);
+      const wallView = r.updateWall(camera, gl.shadowMap.enabled);
+      r.updateScenery(camera, m.light, wallView);
       r.torches.forEach((o) => (o.visible = m.light));
-      r.updateWall?.(camera, gl.shadowMap.enabled);
       if (!r.props.visible) return;
       r.updateShelves?.(camera, gl.shadowMap.enabled);
       if (SECTION_ORDER[i] === 'register') {
@@ -749,6 +782,15 @@ function Chamber(p: SceneProps) {
             part.rotation.z =
               Math.sign(part.position.x) * (0.17 + 0.56 * Math.sin(phase * 19));
       }
+      // Move the whole row along the shield plane so the projected cards
+      // and their 3D tap targets stay together without changing their size.
+      const rowY = narrow ? (size.height < 660 ? 1.64 : 1.94) : 1.55 / r.props.scale.x;
+      let rowShift = 0;
+      if (developerRoom && narrow && galleryCenter.current !== null && exhibit > 0) {
+        const center = camera.worldToLocal(r.props.localToWorld(coverCenter.set(0, rowY, -.35)));
+        const targetY = (1 - 2 * galleryCenter.current / size.height) * -center.z / zoom.projectionMatrix.elements[5];
+        rowShift = (targetY - center.y) / r.props.scale.y * exhibit;
+      }
       r.icons.forEach((o, j) => {
         o.visible = exhibit > 0;
         o.scale.setScalar(exhibit);
@@ -758,9 +800,10 @@ function Chamber(p: SceneProps) {
           if (narrow) o.scale.setScalar(exhibit * .88);
           // Leave room for each trail between shields on wider screens.
           o.position.x = (j - 1) * (narrow ? 1.96 : 2.10);
-          o.position.y = narrow ? (size.height < 660 ? 1.64 : 1.94) : 1.55 / r.props.scale.x;
+          o.position.y = rowY;
           o.position.z = -.35 - o.position.x * Math.tan(yaw);
           o.rotation.set(tilt, yaw, 0, 'YXZ');
+          o.translateY(rowShift);
           const focus = o.userData.focus = damp(o.userData.focus ?? 0,
             !p.still && !m.travel && m.hover === j ? 1 : 0, 7);
           if (!p.still) {
@@ -801,7 +844,7 @@ function Chamber(p: SceneProps) {
         );
       });
     });
-    // Keep lettering at device resolution even when the scene is downsampled.
+    // Keep lettering and phone portraits sharp even when the scene is downsampled.
     const cardLabels = p.nameplates.current;
     if (cardLabels) {
       // The destination changes at departure. Follow the rendered room
@@ -898,10 +941,7 @@ function Chamber(p: SceneProps) {
     orb.leftWing.rotation.z = Math.sin(t * 15) * 0.8;
     orb.rightWing.rotation.z = -orb.leftWing.rotation.z;
     const actor = mage.root;
-    actor.visible =
-      p.guide === '3D' &&
-      SECTION_ORDER[p.index] !== 'developers' &&
-      SECTION_ORDER[p.index] !== 'register';
+    actor.visible = p.guide === '3D' && m.roomHasGuide;
     if (actor.visible && (p.roaming || m.look || m.pitch)) {
       viewDirection.copy(actor.position).sub(camera.position);
       viewDirection.y += actor.scale.y;
@@ -1221,6 +1261,7 @@ export default function World(p: Props) {
       <div className="portrait-names" ref={nameplates} inert={travel || roaming} hidden>
         {developers.map(({name}, index) => (
           <div key={name} className="developer-shield" style={{width: cardWidth, height: cardHeight}}>
+            {p.phone && <span className="portrait-photo" aria-hidden="true" />}
             <DeveloperCaption index={index} onOpen={() => p.read(index)} />
           </div>
         ))}

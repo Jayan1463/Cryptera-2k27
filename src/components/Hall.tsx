@@ -178,7 +178,10 @@ export function SkyNav({
       <dialog
         ref={dialog}
         data-panel={panel}
-        onClose={() => {
+        onClose={(event) => {
+          // A queued close from opening an event can arrive after the
+          // schedule has already reopened. Keep its search and focus intact.
+          if (event.currentTarget.open) return;
           if (location.hash === '#sponsors')
             history.replaceState(null, '', location.pathname + location.search);
           set('');

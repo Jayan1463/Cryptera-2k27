@@ -185,7 +185,11 @@ export function structure(phone = false) {
     }
     // Every source primitive is indexed. Preserve shared vertices through
     // the merge so crossing a doorway doesn't shade each corner six times.
-    (batches[type] ??= []).push(g);
+    // Keep the ceiling and nearby side piers independently cullable. They
+    // account for most of the masonry outside a portrait camera's view.
+    const zone = y >= 5.4 && z >= -5 && z !== 0 ? 'upper'
+      : Math.abs(x) >= 4 && z > 0 ? (x < 0 ? 'left' : 'right') : 'main';
+    (batches[type + ':' + zone] ??= []).push(g);
   };
   const stone = (
     x: number,
@@ -343,7 +347,9 @@ export function structure(phone = false) {
       emit('flag', flag.clone(), s * 3.58, 4.25, z);
       stone(s * 3.58, 6.46, z, 2.04, 0.07, 0.07, 'gold');
     }
-  return Object.fromEntries(
-    Object.entries(batches).map(([k, geos]) => [k, mergeGeometries(geos)]),
-  );
+  return Object.entries(batches).map(([key, parts]) => {
+    const geometry = mergeGeometries(parts);
+    geometry.computeBoundingBox();
+    return { finish: key.split(':')[0], geometry };
+  });
 }
