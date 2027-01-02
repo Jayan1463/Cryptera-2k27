@@ -3,6 +3,11 @@ import { api } from './lib/api';
 import { LoginView } from './components/LoginView';
 import { PasswordSettings } from './components/PasswordSettings';
 import { QrManager } from './components/QrManager';
+import { CatalogManager } from './components/CatalogManager';
+import { TicketsPanel } from './components/TicketsPanel';
+import { OverviewPanel } from './components/OverviewPanel';
+import { RegistrationsPanel } from './components/RegistrationsPanel';
+import { PrivateSpacePanel } from './components/PrivateSpacePanel';
 import './portal.css';
 
 interface PortalUser {
@@ -12,16 +17,17 @@ interface PortalUser {
   designation: string;
   role: 'admin' | 'su';
   can_access_vault: boolean;
+  can_verify_payment: boolean;
+  can_checkin: boolean;
   vault_unlocked: boolean;
 }
 
 export default function AdminPortal() {
   const [user, setUser] = useState<PortalUser | null>(null);
   const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'qr' | 'password' | 'vault'>('qr');
-  const [vaultPassword, setVaultPassword] = useState('');
-  const [vaultError, setVaultError] = useState('');
-  const [vaultBusy, setVaultBusy] = useState(false);
+  const [tab, setTab] = useState<
+    'overview' | 'registrations' | 'private' | 'qr' | 'catalog' | 'tickets' | 'passwords'
+  >('overview');
 
   useEffect(() => {
     let active = true;
@@ -48,42 +54,6 @@ export default function AdminPortal() {
     setUser(null);
   }
 
-  async function unlockVault() {
-    setVaultBusy(true);
-    setVaultError('');
-    const result = await api<{ ok: boolean; vault_unlocked: boolean }>(
-      '/api/admin/vault/unlock',
-      {
-        method: 'POST',
-        body: JSON.stringify({ password: vaultPassword }),
-      },
-    );
-    setVaultBusy(false);
-    if (!result.ok) {
-      setVaultError(result.error ?? 'Could not unlock Private Space.');
-      return;
-    }
-    setVaultPassword('');
-    setUser((current) =>
-      current ? { ...current, vault_unlocked: true } : current,
-    );
-  }
-
-  async function lockVault() {
-    setVaultError('');
-    const result = await api<{ ok: boolean; vault_unlocked: boolean }>(
-      '/api/admin/vault/lock',
-      { method: 'POST', body: '{}' },
-    );
-    if (!result.ok) {
-      setVaultError(result.error ?? 'Could not lock Private Space.');
-      return;
-    }
-    setUser((current) =>
-      current ? { ...current, vault_unlocked: false } : current,
-    );
-  }
-
   if (checking) {
     return (
       <main className="portal-root min-h-screen bg-slate-950 text-slate-300">
@@ -108,91 +78,45 @@ export default function AdminPortal() {
           </button>
         </div>
       </header>
-      <nav className="mx-auto flex max-w-6xl gap-2 px-4 pt-5 sm:px-6" aria-label="Admin portal">
+      <nav className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pt-5 sm:px-6" aria-label="Admin portal">
         {([
+          ['overview', 'Overview'],
+          ['registrations', 'Registrations'],
+          ...(user.can_verify_payment || user.can_checkin
+            ? ([['private', 'Private Space']] as const)
+            : []),
           ['qr', 'QR Manager'],
-          ['password', 'Change Password'],
-          ...(user.can_access_vault ? [['vault', 'Private Space'] as const] : []),
+          ['catalog', 'Catalog'],
+          ['tickets', 'Tickets'],
+          ['passwords', 'Passwords'],
         ] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
             aria-current={tab === key ? 'page' : undefined}
             onClick={() => setTab(key)}
-            className={`min-h-11 rounded-t-lg px-4 py-2 text-sm ${tab === key ? 'bg-slate-900 text-amber-300' : 'text-slate-400'}`}
+            className={`min-h-11 shrink-0 rounded-t-lg px-4 py-2 text-sm ${tab === key ? 'bg-slate-900 text-blue-700' : 'text-slate-500'}`}
           >
             {label}
           </button>
         ))}
       </nav>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
-        {tab === 'qr' && <QrManager role="admin" />}
-        {tab === 'password' && <PasswordSettings />}
-        {tab === 'vault' && (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-6">
-            {!user.vault_unlocked ? (
-              <div className="max-w-lg">
-                <h2 className="text-lg font-semibold">Private Space</h2>
-                <p className="mt-2 text-sm text-slate-400">
-                  Enter the separate Private Space shared password.
-                </p>
-                <form
-                  className="mt-5 space-y-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void unlockVault();
-                  }}
-                >
-                  <label className="block text-sm text-slate-300">
-                    Private Space shared password
-                    <input
-                      type="password"
-                      required
-                      value={vaultPassword}
-                      onChange={(event) => setVaultPassword(event.target.value)}
-                      className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3"
-                    />
-                  </label>
-                  {vaultError && (
-                    <p role="alert" className="rounded-lg border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-200">
-                      {vaultError}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={vaultBusy}
-                    className="min-h-11 rounded-lg bg-amber-400 px-5 py-2 font-semibold text-slate-950 disabled:opacity-60"
-                  >
-                    {vaultBusy ? 'Unlocking...' : 'Unlock Private Space'}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-lg font-semibold text-emerald-300">Unlocked</h2>
-                  <button
-                    type="button"
-                    onClick={() => void lockVault()}
-                    className="min-h-10 rounded-lg border border-red-700 px-4 py-2 text-sm text-red-200"
-                  >
-                    Lock Private Space
-                  </button>
-                </div>
-                {vaultError && (
-                  <p role="alert" className="mt-3 rounded-lg border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-200">
-                    {vaultError}
-                  </p>
-                )}
-                <div className="mt-5 rounded-xl border border-emerald-800 bg-emerald-950/40 p-5">
-                  <p className="font-semibold">
-                    Private Space Active — Payment verification and sensitive registration controls will live here.
-                  </p>
-                </div>
-              </div>
-            )}
-          </section>
+        {tab === 'overview' && <OverviewPanel />}
+        {tab === 'registrations' && <RegistrationsPanel />}
+        {tab === 'private' && (
+          <PrivateSpacePanel
+            user={user}
+            onVaultChange={(unlocked) =>
+              setUser((current) => current ? { ...current, vault_unlocked: unlocked } : current)
+            }
+            onOpenTickets={() => setTab('tickets')}
+          />
         )}
+        {tab === 'qr' && <QrManager role="admin" />}
+        {tab === 'catalog' && <CatalogManager />}
+        {tab === 'tickets' && <TicketsPanel role="admin" />}
+        {tab === 'passwords' && <PasswordSettings />}
       </div>
     </main>
   );

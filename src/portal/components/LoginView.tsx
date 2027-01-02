@@ -9,6 +9,8 @@ interface LoginUser {
   designation: string;
   role: 'admin' | 'su';
   can_access_vault: boolean;
+  can_verify_payment: boolean;
+  can_checkin: boolean;
   vault_unlocked: boolean;
 }
 

@@ -81,7 +81,7 @@ export async function compressImage(
   context.drawImage(image, 0, 0, width, height);
 
   const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
-  const limitBytes = kind === 'qr' ? 200 * 1024 : 250 * 1024;
+  const limitBytes = kind === 'qr' ? 200 * 1024 : 140 * 1024;
   const qualities =
     kind === 'qr'
       ? [0.95, 0.92, 0.89, 0.86, 0.82, 0.78]
