@@ -189,7 +189,9 @@ for (const width of [1440, 820, 390]) {
         }
       }
       if (i === 7) {
-        await expect(section.locator('.profile')).toHaveCount(3);
+        const cards = section.getByRole('article');
+        await expect(cards).toHaveCount(3);
+        await expect(cards.getByRole('button', { name: /View Profile/ })).toHaveCount(3);
         await expect(section.getByRole('heading', { name: 'Sanjay R' })).toBeVisible();
       }
       if (i === 6) {

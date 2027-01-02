@@ -1,6 +1,10 @@
 // Generate mobile delivery copies from pack-world.mjs output, keeping the
-// Meshopt streams (including the skeleton and all animation clips) byte-exact.
+// animated Meshopt streams (including the skeleton and clips) byte-exact.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { simplifyPrimitive } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const folder = 'public/phone/world';
@@ -72,6 +76,26 @@ async function model(bytes, size) {
   return result;
 }
 
+// These static props repeat across every chamber. Preserve small details
+// (including the separate candle flame) and the original material assignments.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+  'meshopt.decoder': MeshoptDecoder,
+  'meshopt.encoder': MeshoptEncoder,
+});
+await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+async function compactProp(bytes) {
+  const doc = await io.readBinary(bytes);
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const part of mesh.listPrimitives()) {
+      if (part.getIndices().getCount() < 3000) continue;
+      simplifyPrimitive(part, { simplifier: MeshoptSimplifier, ratio: .35, error: .006 });
+    }
+  }
+  doc.createExtension(EXTMeshoptCompression).setRequired(true)
+    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  return io.writeBinary(doc);
+}
+
 for (const name of [
   'door',
   'candle',
@@ -91,6 +115,7 @@ for (const name of [
   const result = texture
     ? await compact(bytes, name.endsWith('diff') ? 640 : 384)
     : await model(bytes, name === 'wizard' || name === 'door' ? 512 : 320);
-  await writeFile(folder + '/' + file, result);
-  console.log(file, bytes.length, result.length);
+  const output = ['candle', 'statue', 'shelf'].includes(name) ? await compactProp(result) : result;
+  await writeFile(folder + '/' + file, output);
+  console.log(file, bytes.length, output.length);
 }

@@ -187,7 +187,7 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
       emissive: colors[i],
       emissiveIntensity: 0.18,
     });
-    for (const [key, g] of Object.entries(geometry)) {
+    const masonry = geometry.map(({ finish: key, geometry: g }) => {
       const m = place(
         wall,
         new T.Mesh(
@@ -196,7 +196,8 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
         ),
       );
       m.receiveShadow = true;
-    }
+      return m;
+    });
     const door = place(
       wall,
       model(assets.door.scene),
@@ -285,22 +286,30 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
     }
     bodies.userData.action = tips.userData.action = 'light';
     const haloMatrix = new T.Matrix4();
-    const center = new T.Vector3();
-    function updateCandles(camera: T.Camera, lit: boolean) {
+    const bounds = new T.Sphere();
+    function updateScenery(camera: T.Camera, lit: boolean, view: T.Frustum) {
+      for (const mesh of masonry)
+        mesh.visible = view.intersectsBox(mesh.geometry.boundingBox!);
       let count = 0;
       for (const flame of flames) {
         if (!flame.visible) continue;
+        // Include the full billboard diagonal even when the wick is offscreen.
+        bounds.center.set(0, .457 * flame.scale.y, 0)
+          .applyQuaternion(flame.quaternion).add(flame.position);
+        bounds.radius = flame.scale.y;
+        if (!view.intersectsSphere(bounds)) continue;
         flame.updateMatrix();
         bodies.setMatrixAt(count, flame.matrix);
         if (lit) {
           tips.setMatrixAt(count, flame.matrix);
-          center.set(0, .457, 0).applyMatrix4(flame.matrix);
-          glow.setMatrixAt(count, haloMatrix.compose(center, camera.quaternion, flame.scale));
+          glow.setMatrixAt(count, haloMatrix.compose(bounds.center, camera.quaternion, flame.scale));
         }
         count++;
       }
-      tips.visible = glow.visible = lit;
+      bodies.visible = count > 0;
+      tips.visible = glow.visible = lit && count > 0;
       bodies.count = tips.count = glow.count = count;
+      if (!count) return;
       bodies.boundingSphere = tips.boundingSphere = null;
       bodies.instanceMatrix.needsUpdate = true;
       if (lit) tips.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true;
@@ -585,7 +594,7 @@ export function castle(textures: T.Texture[], assets: Assets, phone: boolean) {
       updateShelves: i === 1 ? batchFittings(props) : undefined,
       doors,
       flames,
-      updateCandles,
+      updateScenery,
       icons,
       covers,
       torches,

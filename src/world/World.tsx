@@ -759,9 +759,9 @@ function Chamber(p: SceneProps) {
           o.position.y = o.userData.baseY - 0.065 * Math.cos(t + j);
         }
       });
-      r.updateCandles(camera, m.light);
+      const wallView = r.updateWall(camera, gl.shadowMap.enabled);
+      r.updateScenery(camera, m.light, wallView);
       r.torches.forEach((o) => (o.visible = m.light));
-      r.updateWall?.(camera, gl.shadowMap.enabled);
       if (!r.props.visible) return;
       r.updateShelves?.(camera, gl.shadowMap.enabled);
       if (SECTION_ORDER[i] === 'register') {

@@ -47,7 +47,6 @@ export function batchFittings(parent: T.Group) {
     batches.push({ batch, instances, mask: NaN });
   }
 
-  if (!batches.length) return;
   const clip = new T.Matrix4(), frustum = new T.Frustum();
   return (camera: T.Camera, shadows: boolean) => {
     // Cull in local space. An off-camera caster can still cast a visible shadow.
@@ -70,5 +69,6 @@ export function batchFittings(parent: T.Group) {
       batch.boundingSphere = null;
       batch.instanceMatrix.needsUpdate = true;
     }
+    return frustum;
   };
 }
